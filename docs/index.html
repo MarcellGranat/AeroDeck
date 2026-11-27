@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AeroDeck: open a whole project with one shortcut</title>
+<title>AeroDeck: your Mac deserves better than window juggling</title>
 <meta name="description" content="A small native macOS app for AeroSpace that opens terminals, notes and apps for a project in one go.">
 <meta name="color-scheme" content="only light">
 <meta name="theme-color" content="#f6f5f1">
@@ -68,15 +68,92 @@
   .hints span:last-child { margin-left:auto; }
   figcaption { margin-top:12px; text-align:center; color:var(--muted); font-size:.85rem; }
   figure { margin:0; }
+
+  .brandline { margin:18px 0 0; }
+  h1 { font-size:clamp(2.1rem, 6vw, 3.5rem); }
+  .demo-wrap { margin-bottom:48px; }
+  figcaption button { margin-left:8px; font:500 .8rem 'Inter', sans-serif; padding:4px 12px; border-radius:999px; border:1px solid var(--line); background:var(--surface); color:var(--ink); cursor:pointer; }
+
+  /* Animated demo: data-step on #demo drives everything. */
+  .screen { max-width:640px; margin:0 auto; aspect-ratio:16/10; display:flex; flex-direction:column; background:#fff; border-radius:14px; overflow:hidden; box-shadow:0 30px 50px -24px rgba(20,24,28,.4); font:500 12px/1.4 -apple-system, BlinkMacSystemFont, 'Inter', sans-serif; text-align:left; }
+  .bar { display:flex; align-items:center; gap:5px; padding:7px 10px; border-bottom:1px solid var(--line); }
+  .bar span { margin-left:auto; color:var(--muted); font-size:11px; }
+  .ws { width:20px; height:20px; display:grid; place-items:center; border-radius:6px; background:#eef0f1; font-style:normal; transition:background .3s, color .3s; }
+  .desk { position:relative; flex:1; background:linear-gradient(160deg, #eef5f4, #faf3e6); }
+  .screen:not([data-step="4"]):not([data-step="5"]) .w1, .screen[data-step="4"] .w2, .screen[data-step="5"] .w2 { background:var(--ink); color:#fff; }
+  .mess i { position:absolute; width:46%; height:50%; border-radius:9px; background:#fff; border:1px solid var(--line); box-shadow:0 8px 20px -12px rgba(20,24,28,.35); transition:opacity .35s, transform .35s; }
+  .mess i::before { content:''; position:absolute; top:0; left:0; right:0; height:16px; border-bottom:1px solid var(--line); }
+  .mess i:nth-child(1) { left:6%; top:9%; } .mess i:nth-child(2) { left:34%; top:24%; } .mess i:nth-child(3) { left:18%; top:40%; } .mess i:nth-child(4) { left:48%; top:6%; }
+  .screen[data-step="4"] .mess i, .screen[data-step="5"] .mess i { opacity:0; transform:translateX(-30%); }
+  .keys, .mini { position:absolute; z-index:2; left:50%; opacity:0; pointer-events:none; transition:opacity .25s, transform .35s cubic-bezier(.2,.7,.2,1); }
+  .keys { bottom:10%; display:flex; gap:6px; transform:translate(-50%, 14px); }
+  .keys kbd { font-size:15px; padding:6px 12px; box-shadow:0 8px 18px -10px rgba(20,24,28,.5); }
+  .screen[data-step="1"] .keys { opacity:1; transform:translate(-50%, 0); }
+  .mini { top:16%; width:56%; background:#fff; border:1px solid var(--line); border-radius:11px; padding:5px; box-shadow:0 24px 44px -20px rgba(20,24,28,.55); transform:translate(-50%, 10px) scale(.96); }
+  .screen[data-step="2"] .mini, .screen[data-step="3"] .mini { opacity:1; transform:translate(-50%, 0) scale(1); }
+  .q { padding:7px 9px; color:#9aa0a6; border-bottom:1px solid var(--line); margin-bottom:4px; font-size:14px; }
+  .opt { display:flex; justify-content:space-between; padding:6px 9px; border-radius:7px; transition:background .25s, color .25s; }
+  .screen[data-step="2"] .opt:nth-child(2), .screen[data-step="3"] .pick { background:#0a6cff; color:#fff; }
+  .opt b { opacity:0; } .screen[data-step="3"] .opt b { opacity:1; }
+  .win { position:absolute; background:#fff; border:1px solid var(--line); border-radius:9px; padding:9px 11px; overflow:hidden; opacity:0; transform:translateY(24px) scale(.94); transition:opacity .45s, transform .55s cubic-bezier(.2,.7,.2,1); }
+  .win em { display:block; font-style:normal; color:var(--muted); font-size:11px; margin-bottom:8px; }
+  .win code { display:block; font-size:11px; margin-bottom:8px; white-space:nowrap; }
+  .win s { display:block; height:6px; border-radius:3px; background:#e8eaec; margin-bottom:7px; width:86%; }
+  .win s:nth-of-type(2n) { width:62%; } .win s:nth-of-type(3n) { width:74%; }
+  .notes { left:2%; top:3%; width:47%; height:94%; border-top:3px solid var(--teal); }
+  .claude { left:51%; top:3%; width:47%; height:45.5%; border-top:3px solid var(--amber); transition-delay:.18s; }
+  .server { left:51%; top:51.5%; width:47%; height:45.5%; border-top:3px solid var(--ink); transition-delay:.36s; }
+  .screen[data-step="4"] .win, .screen[data-step="5"] .win { opacity:1; transform:none; }
+
+  details { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:0 24px; margin-bottom:12px; }
+  summary { cursor:pointer; padding:18px 0; font-weight:600; }
+  summary .idx { display:inline; margin:0 12px 0 6px; }
+  details > :last-child { margin-bottom:20px; }
+  details ol { padding-left:20px; } details li { margin-bottom:8px; }
+  details pre { background:var(--bg); margin:10px 0; }
+
+  .gaps { position:relative; display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; max-width:420px; margin:6px 0 16px; }
+  .slot { height:74px; border:1px dashed #c3c8cd; border-radius:10px; padding:4px 8px; font:500 .8rem 'JetBrains Mono', monospace; color:var(--muted); }
+  .tile { position:absolute; top:28px; width:calc((100% - 30px) / 4 - 16px); height:36px; border-radius:7px; left:calc((100% - 30px) / 4 * var(--i) + 10px * var(--i) + 8px); }
+  .tile.a { --i:0; background:#2b1d63; }
+  .tile.b { --i:1; background:var(--teal); animation:leave 6s infinite; }
+  .tile.c { --i:2; background:var(--amber); animation:down 6s infinite; }
+  .tile.d { --i:3; background:#6b7fd7; animation:down 6s infinite; }
+  @keyframes leave { 0%, 20% { opacity:1; transform:none; } 32%, 92% { opacity:0; transform:scale(.4); } 100% { opacity:1; transform:none; } }
+  @keyframes down { 0%, 45% { transform:none; } 62%, 88% { transform:translateX(calc(-100% - 26px)); } 100% { transform:none; } }
+  @media (prefers-reduced-motion: reduce) { .tile { animation:none !important; } .screen * { transition:none !important; } }
 </style>
 </head>
 <body>
 <main>
   <header>
     <img src="icon.png" alt="">
-    <h1>Aero<span class="grad">Deck</span></h1>
-    <p class="lead">Open a whole project setup with one shortcut. A small native macOS app for <a href="https://github.com/nikitabobko/AeroSpace">AeroSpace</a>.</p>
+    <p class="kicker brandline">AeroDeck</p>
+    <h1>Your Mac deserves better<br>than <span class="grad">window juggling</span>.</h1>
+    <p class="lead">Stop dragging windows into place every morning. One shortcut opens the whole project, each piece where it belongs. A small native macOS app for <a href="https://github.com/nikitabobko/AeroSpace">AeroSpace</a>.</p>
   </header>
+
+  <figure class="demo-wrap">
+    <div class="stage">
+      <div class="screen" id="demo" data-step="0" role="img" aria-label="Animation: pressing the launcher shortcut, choosing Thesis, and its notes, Claude Code and dev server tiling onto an empty workspace">
+        <div class="bar" aria-hidden="true"><i class="ws w1">1</i><i class="ws w2">2</i><i class="ws w3">3</i><span>AeroSpace</span></div>
+        <div class="desk" aria-hidden="true">
+          <div class="mess"><i></i><i></i><i></i><i></i></div>
+          <div class="keys"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>Space</kbd></div>
+          <div class="mini">
+            <div class="q">Open a workspace…</div>
+            <div class="opt">Terminal</div>
+            <div class="opt pick">Thesis <b>↩</b></div>
+            <div class="opt">Quarterly report</div>
+          </div>
+          <div class="win notes"><em>Obsidian</em><s></s><s></s><s></s><s></s></div>
+          <div class="win claude"><em>Claude Code</em><code>&gt; continue chapter 2</code><s></s><s></s></div>
+          <div class="win server"><em>Ghostty</em><code>$ npm run dev</code><s></s></div>
+        </div>
+      </div>
+    </div>
+    <figcaption><span id="demo-caption">Thesis, notes, terminals and all, opened by one shortcut.</span> <button type="button" id="demo-toggle">Pause</button></figcaption>
+  </figure>
 
   <figure>
     <div class="stage" role="img" aria-label="Illustration of the AeroDeck launcher listing example workspaces">
@@ -140,6 +217,64 @@ ad_ghostty "$AERODECK_DIR" "npm run dev"</code></pre>
 
   </section>
 
+  <section id="tutorials">
+  <p class="kicker">Tutorials</p>
+  <h2>Learn it in a few minutes</h2>
+
+  <details open><summary><span class="idx">01</span>Set it up</summary>
+    <ol>
+      <li>Install <a href="https://github.com/nikitabobko/AeroSpace">AeroSpace</a>, then run the install command above.</li>
+      <li>Add this to <code>~/.aerospace.toml</code> so AeroDeck's own windows are not tiled, and run <code>aerospace reload-config</code>:
+<pre><code>[[on-window-detected]]
+if.app-id = 'dev.aerodeck.AeroDeck'
+run = 'layout floating'</code></pre></li>
+      <li>In AeroDeck, open <b>Settings → Integrations</b> and allow Accessibility under Permissions.</li>
+    </ol>
+  </details>
+
+  <details><summary><span class="idx">02</span>Your first workspace</summary>
+    <ol>
+      <li>Open AeroDeck from the menu bar and press <kbd>⌘N</kbd>.</li>
+      <li>Give it a name and a folder. Leave <b>Workspace</b> empty to use the first empty one.</li>
+      <li>Write what should open in the script:
+<pre><code>ad_obsidian "Thesis"
+ad_claude "$AERODECK_DIR"</code></pre></li>
+      <li>Press <kbd>⌃⌥Space</kbd>, pick it and press <kbd>↩</kbd>.</li>
+    </ol>
+  </details>
+
+  <details><summary><span class="idx">03</span>Reusable templates</summary>
+    <p>For things you want several of, such as a terminal:</p>
+    <ol>
+      <li>In the editor, set <b>Type</b> to <b>Template</b>.</li>
+      <li>Every <kbd>↩</kbd> on its <b>Template</b> row now opens another copy.</li>
+      <li>Each open copy gets its own row, named after its Ghostty window title. <kbd>↩</kbd> takes you there.</li>
+    </ol>
+  </details>
+
+  <details><summary><span class="idx">04</span>Work on another computer over SSH</summary>
+<pre><code># "myserver" is a host from your ~/.ssh/config
+ad_ssh myserver "~/projects/app" claude</code></pre>
+    <p>This opens a Ghostty window connected to the host, in that folder, running Claude Code.</p>
+  </details>
+
+  <details><summary><span class="idx">05</span>Let your coding agent do it</summary>
+    <ol>
+      <li>Open <b>Settings → Integrations → Agent skill</b> and press <b>Install</b>.</li>
+      <li>In your project folder, ask your agent: <i>“add this project to AeroDeck”</i>.</li>
+    </ol>
+  </details>
+
+  <details><summary><span class="idx">06</span>Keep things tidy</summary>
+    <p>Turn on <b>Settings → General → Close gaps between workspaces</b>. When a numbered workspace empties, the later ones move down:</p>
+    <div class="gaps" role="img" aria-label="Animation: workspace 2 empties and the contents of 3 and 4 move down">
+      <span class="slot">1</span><span class="slot">2</span><span class="slot">3</span><span class="slot">4</span>
+      <b class="tile a"></b><b class="tile b"></b><b class="tile c"></b><b class="tile d"></b>
+    </div>
+    <p>Finished with a project? The box button in the editor archives it, which hides it from the launcher without deleting it.</p>
+  </details>
+  </section>
+
   <section>
   <p class="kicker">Keys</p>
   <h2>In the launcher</h2>
@@ -165,5 +300,35 @@ ad_ghostty "$AERODECK_DIR" "npm run dev"</code></pre>
 
   <footer><a href="https://github.com/MarcellGranat/AeroDeck">Source and full instructions on GitHub</a> · MIT license</footer>
 </main>
+<script>
+(() => {
+  const demo = document.getElementById("demo");
+  const caption = document.getElementById("demo-caption");
+  const button = document.getElementById("demo-toggle");
+  const steps = [
+    [1700, "Four projects, one pile of windows."],
+    [1100, "Press the launcher shortcut."],
+    [900, "Pick a workspace."],
+    [800, "Hit return."],
+    [900, "AeroDeck switches to an empty workspace…"],
+    [3200, "…and everything for Thesis tiles into place."],
+  ];
+  let step = 0, timer = 0;
+  const show = () => { demo.dataset.step = step; caption.textContent = steps[step][1]; };
+  const tick = () => { show(); timer = setTimeout(() => { step = (step + 1) % steps.length; tick(); }, steps[step][0]); };
+  const play = () => { button.textContent = "Pause"; tick(); };
+  const pause = () => { clearTimeout(timer); timer = 0; button.textContent = "Play"; };
+  button.addEventListener("click", () => (timer ? pause() : play()));
+  // ?step=N freezes one frame; reduced motion starts on the finished one.
+  const frozen = new URLSearchParams(location.search).get("step");
+  if (frozen !== null || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    step = Math.min(Math.max(Number(frozen ?? 5) || 0, 0), steps.length - 1);
+    show();
+    pause();
+  } else {
+    play();
+  }
+})();
+</script>
 </body>
 </html>
