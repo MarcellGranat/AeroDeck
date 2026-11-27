@@ -296,8 +296,8 @@ struct LauncherView: View {
             HStack(spacing: 14) {
                 hint("↩", "Open")
                 hint("⌥↩", "Relaunch")
-                hint("⌘↩ ⌘S ⌘O", "New window")
-                hint("⌘W ✕", "Close")
+                hint("⌘↩", "New Ghostty")
+                hint("✕", "Close")
                 hint("⌘E", "Edit")
                 Spacer()
                 hint("esc", "Hide")
