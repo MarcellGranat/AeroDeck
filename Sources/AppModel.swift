@@ -160,15 +160,23 @@ final class AppModel: ObservableObject {
             let target = await self.resolveTarget(ws.aerospaceWorkspace)
             var resolved = ws
             resolved.aerospaceWorkspace = target
-            self.lastResolved[id] = target
             let (proceed, note) = await self.prepareTargetWorkspace(resolved)
             guard proceed else { return }
+            self.claim(target, for: id)
             var current = self.workspace(id) ?? ws
             current.aerospaceWorkspace = target
             let picked = ws.isDynamicTarget ? "[aerodeck] picked workspace \(target)\n" : ""
             self.runner.launch(current, preface: picked + note)
             self.refreshSoon()
         }
+    }
+
+    /// Record that `id` now lives on `target`. Whatever opened there before loses it,
+    /// so activating that one launches it again instead of jumping to these windows.
+    private func claim(_ target: String, for id: String) {
+        var map = lastResolved.filter { $0.value != target }
+        map[id] = target
+        lastResolved = map
     }
 
     /// Where a workspace lives right now: its fixed AeroSpace workspace, or where it last opened.
