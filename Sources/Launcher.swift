@@ -348,12 +348,13 @@ struct LauncherRow: View {
             WorkspaceIcon(symbol: ws.icon, size: 30, highlighted: selected)
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 6) {
-                    Text(ws.name).font(.system(size: 14, weight: .medium))
-                    if ws.isTemplate {
-                        Label("Template", systemImage: "square.on.square")
-                            .font(.system(size: 10, weight: .semibold))
-                            .padding(.horizontal, 5).padding(.vertical, 1)
-                            .background(Capsule().fill(Color.primary.opacity(0.1)))
+                    Text(heading).font(.system(size: 14, weight: .medium))
+                        .lineLimit(1).truncationMode(.middle)
+                    // The template itself and a copy opened from it must not look alike.
+                    if isOpenCopy {
+                        tag("Open", "circle.fill", tint: .green)
+                    } else if ws.isTemplate {
+                        tag("Template", "plus.square.on.square", tint: .primary)
                     }
                 }
                 Text(subtitle)
@@ -393,12 +394,27 @@ struct LauncherRow: View {
         )
     }
 
+    private var isOpenCopy: Bool { ws.isTemplate && instance != nil }
+
+    /// An open copy of a template goes by its window title, when there is one.
+    private var heading: String { isOpenCopy ? (title ?? ws.name) : ws.name }
+
+    private func tag(_ text: String, _ symbol: String, tint: Color) -> some View {
+        Label(text, systemImage: symbol)
+            .font(.system(size: 10, weight: .semibold))
+            .foregroundStyle(selected ? Color.white : tint)
+            .padding(.horizontal, 5).padding(.vertical, 1)
+            .background(Capsule().fill((selected ? Color.white : tint).opacity(0.15)))
+            .fixedSize()
+    }
+
     private var subtitle: String {
-        if let instance, let title { return "Workspace \(instance) · \(title)" }
         if ws.isTemplate {
-            if let instance { return "Open on workspace \(instance)" }
-            return "Opens a new one"
+            guard let instance else { return "Opens a new one" }
+            // The name moves down here when the title has taken its place.
+            return title == nil ? "Open on workspace \(instance)" : "\(ws.name) · workspace \(instance)"
         }
+        if let instance, let title { return "Workspace \(instance) · \(title)" }
         return ws.directory.isEmpty ? "~" : ws.directory
     }
 }

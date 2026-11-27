@@ -99,7 +99,8 @@ Open rows have an `✕` button that does the same as `⌘W`.
 ## Window titles in the launcher
 
 An open row shows the title of the Ghostty window on its AeroSpace workspace, and typing part
-of that title finds it. With herdr this tells you which herdr workspace
+of that title finds it. An open copy of a template is named after that title and tagged **Open**
+(without a title it keeps the workspace name); the row that opens a new one is tagged **Template**. With herdr this tells you which herdr workspace
 each copy is showing.
 
 **Limitations**
