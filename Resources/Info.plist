@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key><string>en</string>
+	<key>CFBundleExecutable</key><string>AeroDeck</string>
+	<key>CFBundleIdentifier</key><string>dev.aerodeck.AeroDeck</string>
+	<key>CFBundleName</key><string>AeroDeck</string>
+	<key>CFBundleDisplayName</key><string>AeroDeck</string>
+	<key>CFBundleIconFile</key><string>AppIcon</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleShortVersionString</key><string>0.1.0</string>
+	<key>CFBundleVersion</key><string>1</string>
+	<key>LSMinimumSystemVersion</key><string>13.0</string>
+	<key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
+	<key>NSHighResolutionCapable</key><true/>
+	<!-- Start without a Dock icon; AeroDeck adds it if "Show in Dock" is on. -->
+	<key>LSUIElement</key><true/>
+	<key>NSSupportsAutomaticTermination</key><false/>
+	<key>NSAppleEventsUsageDescription</key><string>AeroDeck runs your workspace scripts, which may control other apps.</string>
+</dict>
+</plist>

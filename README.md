@@ -1,0 +1,93 @@
+# AeroDeck
+
+A small native macOS app (SwiftUI) for AeroSpace. Each **workspace** is a bash script.
+Launching one switches AeroSpace to its workspace, can open a Ghostty window in the project
+folder, and runs the script (Obsidian vault, Claude Code session, dev servers…).
+
+## Build & install
+
+Requires macOS 13+ and Xcode or the Command Line Tools (`xcode-select --install`).
+
+```bash
+./build.sh --install     # builds, copies to /Applications, launches
+```
+
+Then add this to `~/.aerospace.toml` so AeroSpace doesn't tile AeroDeck's own windows,
+and run `aerospace reload-config`:
+
+```toml
+[[on-window-detected]]
+if.app-id = 'dev.aerodeck.AeroDeck'
+run = 'layout floating'
+```
+
+## Using it
+
+| | |
+|---|---|
+| `⌃⌥Space` (anywhere) | Launcher: `↩` open (goes there if already open), `⌥↩` relaunch, `⌘↩`/`⌘S`/`⌘O` new Ghostty/Safari/Obsidian window there, `⌘E` edit |
+| `⌃⌥↩` / `⌃⌥B` / `⌃⌥O` (anywhere) | New Ghostty / Safari / Obsidian window on the focused AeroSpace workspace |
+| Per-workspace shortcut | Launch that workspace from anywhere |
+| `⌃⌥W` (anywhere) | Close windows: pick windows on the focused workspace (Tab = all workspaces); `↩` close, `⌘↩` quit their apps |
+| Launcher `⌘W` / `⌥⌘W` | Close workspace: same picker, all its windows preselected |
+| `⌘R` / `⌘T` / `⌘N` | Launch / Ghostty / new workspace (main window) |
+
+All shortcuts can be changed in Settings. Turn off **Settings → General → Show in Dock** to keep AeroDeck in the menu bar only. Settings (appearance, Dock/menu bar, shortcuts, paths) are
+saved in UserDefaults; workspaces are files in `~/.config/aerodeck/workspaces/`
+(changeable, and live-reloaded when you edit them in another editor).
+
+## Which AeroSpace workspace
+
+The **Workspace** field decides where a workspace opens:
+
+| Field | Opens on |
+|---|---|
+| *(empty)* | the first empty AeroSpace workspace at launch time (1–4 busy → 5) |
+| `1` | always workspace 1 |
+| `2,3,4` | the first of those that's empty (all busy → 2, and the “has windows” rule applies) |
+
+## Windows already on the workspace
+
+When a workspace launches and its AeroSpace workspace already has windows, AeroDeck asks:
+**Close them**, **Move them** (to a workspace you pick, or the first empty one), or **Leave them**.
+Tick “Remember” or set it per workspace (`# aerodeck:existing = ask|close|move|leave`,
+`# aerodeck:move_to = 9`).
+
+`ad_open` needs Accessibility permission (Settings → Integrations → Permissions) to open new windows
+in apps like ChatGPT or Claude. Ad-hoc builds change signature, so re-toggle it after rebuilding.
+
+## Workspace script format
+
+```bash
+#!/usr/bin/env bash
+# aerodeck:name = Thesis
+# aerodeck:workspace = T          # or empty, or 2,3,4
+# aerodeck:dir = ~/projects/thesis
+# aerodeck:hotkey = ctrl+opt+t
+# aerodeck:ghostty = true
+# aerodeck:icon = book
+
+ad_obsidian "Thesis"
+ad_claude "$AERODECK_DIR" --continue
+ad_ghostty "$AERODECK_DIR" "npm run dev"
+```
+
+Helpers (from `~/Library/Application Support/AeroDeck/lib.sh`, regenerated on launch):
+
+- `ad_ghostty [dir] [cmd]`: new Ghostty window, moved to this workspace
+- `ad_claude [dir] [args]`: Ghostty running `claude`
+- `ad_obsidian <vault> [file]`: open a vault, move its window here
+- `ad_open <app> [args]`: open a **new** window of an app (name or bundle id) on this workspace
+- `ad_bring <app>`: bring an app here, moving its existing windows if no new one opens
+- `ad_safari [url]`: new Safari tab in the Safari window on this workspace, or a new Safari window here
+- `ad_ssh <host> <dir> [cmd]`: Ghostty SSH'd into a host, in a folder
+- `ad_is_host <name>`: true if this Mac's name contains name
+- `ad_move_all <bundle-id>`, `ad_move_title <bundle-id> <text>`
+- `ad_layout …`, `ad_focus [ws]`, `aero …`, `ad_url <url>`, `ad_log <msg>`
+
+Variables: `$AERODECK_NAME`, `$AERODECK_WORKSPACE`, `$AERODECK_DIR`, `$AERODECK_FILE`.
+
+### Note on Ghostty
+New windows are created with `open -na Ghostty --args --working-directory=…`, which starts a
+separate Ghostty process per window (that's the only way on macOS to set the folder and command
+for a new window). AeroDeck then finds the new window by id and moves it to the target workspace.

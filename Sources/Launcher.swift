@@ -1,0 +1,337 @@
+import AppKit
+import SwiftUI
+
+@MainActor
+final class LauncherState: ObservableObject {
+    @Published var query = ""
+    @Published var index = 0
+    @Published var showToken = 0
+    @Published var workspaces: [Workspace] = []
+}
+
+final class LauncherPanel: NSPanel {
+    override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { false }
+}
+
+/// Spotlight-style floating panel, toggled by the global launcher hotkey.
+@MainActor
+final class LauncherController: NSObject, NSWindowDelegate {
+    let state = LauncherState()
+    private unowned let model: AppModel
+    private var panel: LauncherPanel?
+    private var monitor: Any?
+    private var shownAt = Date.distantPast
+
+    init(model: AppModel) { self.model = model }
+
+    func toggle() {
+        if panel?.isVisible == true { hide() } else { show() }
+    }
+
+    func show() {
+        let p = panel ?? makePanel()
+        model.store.reload()                       // pick up scripts added since last time
+        state.workspaces = model.store.workspaces
+        if let host = p.contentView as? NSHostingView<AnyView> { host.rootView = makeRoot() }
+        state.query = ""
+        state.index = 0
+        state.showToken += 1
+        model.refreshStatus()
+
+        let mouse = NSEvent.mouseLocation
+        let screen = NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main
+        if let vf = screen?.visibleFrame {
+            let size = p.frame.size
+            p.setFrameOrigin(NSPoint(x: vf.midX - size.width / 2, y: vf.minY + vf.height * 0.62 - size.height / 2))
+        }
+        shownAt = Date()
+        p.makeKeyAndOrderFront(nil)
+        installMonitor()
+    }
+
+    func hide() {
+        guard let p = panel, p.isVisible else { return }
+        p.orderOut(nil)
+        if let m = monitor { NSEvent.removeMonitor(m) }
+        monitor = nil
+    }
+
+    func items() -> [Workspace] {
+        let q = state.query.trimmed
+        let all = state.workspaces.isEmpty ? model.store.workspaces : state.workspaces
+        guard !q.isEmpty else { return all }
+        let matches = all.filter {
+            $0.name.localizedCaseInsensitiveContains(q)
+                || $0.aerospaceWorkspace.localizedCaseInsensitiveContains(q)
+                || $0.directory.localizedCaseInsensitiveContains(q)
+        }
+        // Exact AeroSpace workspace match ("T") first, then name prefix matches.
+        return matches.sorted { a, b in
+            func rank(_ w: Workspace) -> Int {
+                if w.aerospaceWorkspace.caseInsensitiveCompare(q) == .orderedSame { return 0 }
+                if w.name.lowercased().hasPrefix(q.lowercased()) { return 1 }
+                return 2
+            }
+            return rank(a) < rank(b)
+        }
+    }
+
+    enum Action { case open, relaunch, newWindow(QuickApp), close }
+
+    func perform(_ action: Action) {
+        let list = items()
+        guard list.indices.contains(state.index) else { return }
+        let ws = list[state.index]
+        hide()
+        switch action {
+        case .open: model.activate(ws.id)          // go there if it's already open
+        case .relaunch: model.launch(ws.id)
+        case .newWindow(let app): model.newWindow(app, in: ws.id)
+        case .close: model.closeWorkspace(ws.id)
+        }
+    }
+
+    func edit() {
+        let list = items()
+        guard list.indices.contains(state.index) else { return }
+        model.selection = list[state.index].id
+        hide()
+        model.showMainWindow()
+    }
+
+    private func moveSelection(_ delta: Int) {
+        let count = items().count
+        guard count > 0 else { return }
+        state.index = (state.index + delta + count) % count
+    }
+
+    private func installMonitor() {
+        if monitor != nil { return }
+        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard let self, self.panel?.isKeyWindow == true else { return event }
+            let cmd = event.modifierFlags.contains(.command)
+            switch event.keyCode {
+            case 53: self.hide(); return nil                         // esc
+            case 125: self.moveSelection(1); return nil              // down
+            case 126: self.moveSelection(-1); return nil             // up
+            case 36, 76:                                             // return / enter
+                if cmd { self.perform(.newWindow(.ghostty)) }
+                else if event.modifierFlags.contains(.option) { self.perform(.relaunch) }
+                else { self.perform(.open) }
+                return nil
+            case 1 where cmd: self.perform(.newWindow(.safari)); return nil    // ⌘S
+            case 31 where cmd: self.perform(.newWindow(.obsidian)); return nil // ⌘O
+            case 13 where cmd: self.perform(.close); return nil                // ⌘W
+            case 14 where cmd: self.edit(); return nil               // ⌘E
+            default:
+                if event.modifierFlags.contains(.control) {
+                    if event.keyCode == 45 { self.moveSelection(1); return nil }   // ⌃N
+                    if event.keyCode == 35 { self.moveSelection(-1); return nil }  // ⌃P
+                }
+                return event
+            }
+        }
+    }
+
+    private func makePanel() -> LauncherPanel {
+        let p = LauncherPanel(contentRect: NSRect(x: 0, y: 0, width: 560, height: 380),
+                              styleMask: [.borderless, .nonactivatingPanel],
+                              backing: .buffered, defer: false)
+        p.isFloatingPanel = true
+        p.level = .floating
+        p.hidesOnDeactivate = false
+        p.isMovableByWindowBackground = true
+        p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
+        p.backgroundColor = .clear
+        p.isOpaque = false
+        p.hasShadow = true
+        p.delegate = self
+        let host = NSHostingView(rootView: makeRoot())
+        host.frame = NSRect(x: 0, y: 0, width: 560, height: 380)
+        p.contentView = host
+        panel = p
+        return p
+    }
+
+    private func makeRoot() -> AnyView {
+        AnyView(LauncherView(controller: self)
+            .environmentObject(state)
+            .environmentObject(model)
+            .environmentObject(model.store)
+            .environmentObject(model.runner))
+    }
+
+    nonisolated func windowDidResignKey(_ notification: Notification) {
+        Task { @MainActor in
+            // Ignore the focus blip right after opening (e.g. from the hotkey's app).
+            if Date().timeIntervalSince(self.shownAt) < 0.4 {
+                self.panel?.makeKeyAndOrderFront(nil)
+                return
+            }
+            self.hide()
+        }
+    }
+}
+
+struct LauncherView: View {
+    let controller: LauncherController
+    @EnvironmentObject private var state: LauncherState
+    @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var store: WorkspaceStore
+    @EnvironmentObject private var runner: Runner
+    @FocusState private var focused: Bool
+
+    init(controller: LauncherController) { self.controller = controller }
+
+    var body: some View {
+        let items = controller.items()
+        VStack(spacing: 0) {
+            HStack(spacing: 10) {
+                Image(systemName: "rectangle.3.group")
+                    .font(.system(size: 18, weight: .medium))
+                    .foregroundStyle(.secondary)
+                TextField("Open a workspace…", text: $state.query)
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 20, weight: .regular))
+                    .focused($focused)
+                if let f = model.focusedWorkspace {
+                    Text("on \(f)")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 7).padding(.vertical, 3)
+                        .background(Capsule().fill(.quaternary))
+                }
+            }
+            .padding(.horizontal, 16)
+            .frame(height: 56)
+
+            Divider().opacity(0.6)
+
+            if items.isEmpty {
+                VStack(spacing: 6) {
+                    Image(systemName: "magnifyingglass").font(.title2).foregroundStyle(.tertiary)
+                    Text(store.workspaces.isEmpty ? "No workspaces yet" : "No matches")
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        LazyVStack(spacing: 2) {
+                            ForEach(Array(items.enumerated()), id: \.element.id) { i, ws in
+                                LauncherRow(ws: ws,
+                                            selected: i == state.index,
+                                            running: runner.isRunning(ws.id),
+                                            shown: model.displayWorkspace(ws),
+                                            isFocused: !model.displayWorkspace(ws).isEmpty && model.displayWorkspace(ws) == model.focusedWorkspace,
+                                            windows: model.windowCounts[model.displayWorkspace(ws)] ?? 0)
+                                    .id(ws.id)
+                                    .contentShape(Rectangle())
+                                    .onTapGesture(count: 2) { state.index = i; controller.perform(.open) }
+                                    .onTapGesture { state.index = i }
+                            }
+                        }
+                        .padding(6)
+                    }
+                    .onChange(of: state.index) { i in
+                        if items.indices.contains(i) {
+                            withAnimation(.easeOut(duration: 0.1)) { proxy.scrollTo(items[i].id) }
+                        }
+                    }
+                }
+            }
+
+            Divider().opacity(0.6)
+            HStack(spacing: 14) {
+                hint("↩", "Open")
+                hint("⌥↩", "Relaunch")
+                hint("⌘↩ ⌘S ⌘O", "New window")
+                hint("⌘W", "Close")
+                hint("⌘E", "Edit")
+                Spacer()
+                hint("esc", "Hide")
+            }
+            .padding(.horizontal, 14)
+            .frame(height: 30)
+        }
+        .frame(width: 560, height: 380)
+        .background(VisualEffect(material: .popover))
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+            .strokeBorder(Color.primary.opacity(0.12), lineWidth: 0.5))
+        .onAppear { focused = true }
+        .onChange(of: state.showToken) { _ in
+            DispatchQueue.main.async { focused = true }
+        }
+        .onChange(of: state.query) { _ in state.index = 0 }
+        .onReceive(store.$workspaces) { list in
+            if list != state.workspaces { state.workspaces = list }
+        }
+    }
+
+    private func hint(_ key: String, _ label: String) -> some View {
+        HStack(spacing: 4) {
+            Text(key)
+                .font(.system(size: 10, weight: .semibold, design: .rounded))
+                .padding(.horizontal, 5).padding(.vertical, 1.5)
+                .background(RoundedRectangle(cornerRadius: 4).fill(.quaternary))
+            Text(label).font(.system(size: 11)).lineLimit(1).fixedSize()
+        }
+        .foregroundStyle(.secondary)
+    }
+}
+
+struct LauncherRow: View {
+    let ws: Workspace
+    let selected: Bool
+    let running: Bool
+    let shown: String
+    let isFocused: Bool
+    let windows: Int
+
+    var body: some View {
+        HStack(spacing: 11) {
+            WorkspaceIcon(symbol: ws.icon, size: 30, highlighted: selected)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(ws.name).font(.system(size: 14, weight: .medium))
+                Text(ws.directory.isEmpty ? "~" : ws.directory)
+                    .font(.system(size: 11))
+                    .foregroundStyle(selected ? Color.white.opacity(0.8) : Color.secondary)
+                    .lineLimit(1).truncationMode(.middle)
+            }
+            Spacer(minLength: 8)
+            if running { ProgressView().controlSize(.small) }
+            if windows > 0 {
+                Label("\(windows)", systemImage: "macwindow")
+                    .font(.system(size: 11))
+                    .foregroundStyle(selected ? Color.white.opacity(0.8) : Color.secondary)
+            }
+            if let hk = KeyCombo.display(ws.hotkey) {
+                Text(hk)
+                    .font(.system(size: 11, design: .rounded))
+                    .foregroundStyle(selected ? Color.white.opacity(0.8) : Color.secondary)
+            }
+            WorkspaceBadge(name: shown, focused: isFocused, inverted: selected, dynamic: ws.isDynamicTarget)
+        }
+        .padding(.horizontal, 10)
+        .frame(height: 46)
+        .foregroundStyle(selected ? Color.white : Color.primary)
+        .background(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(selected ? Color.accentColor : Color.clear)
+        )
+    }
+}
+
+struct VisualEffect: NSViewRepresentable {
+    var material: NSVisualEffectView.Material = .popover
+    func makeNSView(context: Context) -> NSVisualEffectView {
+        let v = NSVisualEffectView()
+        v.material = material
+        v.blendingMode = .behindWindow
+        v.state = .active
+        return v
+    }
+    func updateNSView(_ v: NSVisualEffectView, context: Context) { v.material = material }
+}

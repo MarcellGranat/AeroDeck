@@ -1,0 +1,136 @@
+import Foundation
+
+/// All persisted settings live in UserDefaults (domain: dev.aerodeck.AeroDeck).
+/// Views bind to them with @AppStorage using the same keys and defaults.
+enum Prefs {
+    enum Key {
+        static let appearance = "appearance"            // system | light | dark
+        static let showDockIcon = "showDockIcon"
+        static let showMenuBar = "showMenuBar"
+        static let workspacesFolder = "workspacesFolder"
+        static let launcherHotkey = "launcherHotkey"
+        static let ghosttyHotkey = "ghosttyHotkey"
+        static let safariHotkey = "safariHotkey"
+        static let obsidianHotkey = "obsidianHotkey"
+        static let closeHotkey = "closeHotkey"
+        static let aerospacePath = "aerospacePath"
+        static let ghosttyApp = "ghosttyApp"
+        static let extraPath = "extraPath"
+        static let lastSelection = "lastSelection"
+        static let seeded = "seeded"
+        static let showLog = "showLog"
+    }
+
+    enum Default {
+        static let appearance = "system"
+        static let showDockIcon = true
+        static let showMenuBar = true
+        static let workspacesFolder = "~/.config/aerodeck/workspaces"
+        static let launcherHotkey = "ctrl+opt+space"
+        static let ghosttyHotkey = "ctrl+opt+return"
+        static let safariHotkey = "ctrl+opt+b"
+        static let obsidianHotkey = "ctrl+opt+o"
+        static let closeHotkey = "ctrl+opt+w"
+        static let aerospacePath = ""
+        static let ghosttyApp = "Ghostty"
+        static let extraPath = ""
+    }
+
+    static var d: UserDefaults { .standard }
+
+    static func registerDefaults() {
+        d.register(defaults: [
+            Key.appearance: Default.appearance,
+            Key.showDockIcon: Default.showDockIcon,
+            Key.showMenuBar: Default.showMenuBar,
+            Key.workspacesFolder: Default.workspacesFolder,
+            Key.launcherHotkey: Default.launcherHotkey,
+            Key.ghosttyHotkey: Default.ghosttyHotkey,
+            Key.safariHotkey: Default.safariHotkey,
+            Key.obsidianHotkey: Default.obsidianHotkey,
+            Key.closeHotkey: Default.closeHotkey,
+            Key.aerospacePath: Default.aerospacePath,
+            Key.ghosttyApp: Default.ghosttyApp,
+            Key.extraPath: Default.extraPath,
+            Key.showLog: true,
+        ])
+    }
+
+    static var appearance: String { d.string(forKey: Key.appearance) ?? Default.appearance }
+    static var showDockIcon: Bool { d.bool(forKey: Key.showDockIcon) }
+    static var workspacesFolder: String { d.string(forKey: Key.workspacesFolder) ?? Default.workspacesFolder }
+    static var workspacesFolderURL: URL {
+        URL(fileURLWithPath: workspacesFolder.expandingTilde, isDirectory: true)
+    }
+    static var launcherHotkey: String { d.string(forKey: Key.launcherHotkey) ?? "" }
+    static var ghosttyHotkey: String { d.string(forKey: Key.ghosttyHotkey) ?? "" }
+    static var safariHotkey: String { d.string(forKey: Key.safariHotkey) ?? "" }
+    static var obsidianHotkey: String { d.string(forKey: Key.obsidianHotkey) ?? "" }
+    static var closeHotkey: String { d.string(forKey: Key.closeHotkey) ?? "" }
+    static var aerospacePath: String { d.string(forKey: Key.aerospacePath) ?? "" }
+    static var ghosttyApp: String { d.string(forKey: Key.ghosttyApp) ?? Default.ghosttyApp }
+    static var extraPath: String { d.string(forKey: Key.extraPath) ?? "" }
+}
+
+extension String {
+    var expandingTilde: String { (self as NSString).expandingTildeInPath }
+    var abbreviatingTilde: String { (self as NSString).abbreviatingWithTildeInPath }
+    var trimmed: String { trimmingCharacters(in: .whitespacesAndNewlines) }
+}
+
+/// Environment handed to every child process (scripts, aerospace calls).
+enum Env {
+    static var home: String { NSHomeDirectory() }
+
+    static var supportDir: URL {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        return base.appendingPathComponent("AeroDeck", isDirectory: true)
+    }
+
+    static var libURL: URL { supportDir.appendingPathComponent("lib.sh") }
+
+    /// GUI apps get a minimal PATH; add the usual Homebrew / user locations.
+    static var path: String {
+        var parts: [String] = Prefs.extraPath
+            .split(separator: ":").map { String($0).trimmed.expandingTilde }.filter { !$0.isEmpty }
+        parts += [
+            "/opt/homebrew/bin", "/opt/homebrew/sbin", "/usr/local/bin",
+            home + "/.homebrew/bin", home + "/.local/bin", home + "/.cargo/bin",
+            home + "/.npm-global/bin", home + "/bin",
+            "/Applications/Tailscale.app/Contents/MacOS",
+        ]
+        let inherited = ProcessInfo.processInfo.environment["PATH"] ?? "/usr/bin:/bin:/usr/sbin:/sbin"
+        parts += inherited.split(separator: ":").map(String.init)
+        for p in ["/usr/bin", "/bin", "/usr/sbin", "/sbin"] where !parts.contains(p) { parts.append(p) }
+        var seen = Set<String>()
+        return parts.filter { seen.insert($0).inserted }.joined(separator: ":")
+    }
+
+    static var aerospacePath: String {
+        let custom = Prefs.aerospacePath.trimmed
+        if !custom.isEmpty { return custom.expandingTilde }
+        let candidates = ["/opt/homebrew/bin/aerospace", "/usr/local/bin/aerospace",
+                          home + "/.homebrew/bin/aerospace", home + "/.local/bin/aerospace"]
+        return candidates.first { FileManager.default.isExecutableFile(atPath: $0) } ?? "aerospace"
+    }
+
+    static func base() -> [String: String] {
+        var env = ProcessInfo.processInfo.environment
+        env["PATH"] = path
+        env["AERODECK_AEROSPACE"] = aerospacePath
+        env["AERODECK_LIB"] = libURL.path
+        env["AERODECK_GHOSTTY_APP"] = Prefs.ghosttyApp
+        if env["SHELL"] == nil { env["SHELL"] = "/bin/zsh" }
+        if env["LANG"] == nil { env["LANG"] = "en_US.UTF-8" }
+        return env
+    }
+
+    static func forWorkspace(_ ws: Workspace) -> [String: String] {
+        var env = base()
+        env["AERODECK_NAME"] = ws.name
+        env["AERODECK_WORKSPACE"] = ws.aerospaceWorkspace
+        env["AERODECK_DIR"] = ws.directory.isEmpty ? home : ws.expandedDirectory
+        env["AERODECK_FILE"] = ws.fileURL.path
+        return env
+    }
+}
