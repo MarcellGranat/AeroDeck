@@ -297,7 +297,7 @@ struct LauncherView: View {
                 hint("↩", "Open")
                 hint("⌥↩", "Relaunch")
                 hint("⌘↩", "New Ghostty")
-                hint("✕", "Close")
+                hint("⌘W", "Close")
                 hint("⌘E", "Edit")
                 Spacer()
                 hint("esc", "Hide")
