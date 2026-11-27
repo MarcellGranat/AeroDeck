@@ -22,6 +22,8 @@ switches there and opens everything.
 - **Plain files:** edit in the app or in any editor, and keep them in your dotfiles.
 - **Agent skill:** let your coding agent create workspaces for you.
 
+Website source: [`docs/`](docs/index.html).
+
 ## Install
 
 ```bash

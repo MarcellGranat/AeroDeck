@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AeroDeck: open a whole project with one shortcut</title>
+<meta name="description" content="A small native macOS app for AeroSpace that opens terminals, notes and apps for a project in one go.">
+<link rel="icon" href="icon.png">
+<style>
+  :root { --bg:#fbfbfd; --fg:#1b1830; --muted:#5d5a72; --card:#fff; --line:#e4e2ee; --accent:#0e7c82; --code:#17132e; --code-fg:#eceaf7; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0f0d1c; --fg:#eceaf7; --muted:#a5a1bd; --card:#191630; --line:#2c2848; --accent:#4fc3c9; --code:#07060f; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:17px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:0 22px 72px; }
+  header { text-align:center; padding:56px 0 8px; }
+  header img { width:128px; height:128px; }
+  h1 { font-size:44px; line-height:1.15; margin:8px 0; }
+  h2 { font-size:24px; margin:52px 0 14px; }
+  h3 { font-size:17px; margin:0 0 4px; }
+  p { margin:0 0 12px; }
+  a { color:var(--accent); }
+  .lead { font-size:20px; color:var(--muted); }
+  pre { background:var(--code); color:var(--code-fg); padding:16px 18px; border-radius:12px; overflow-x:auto; font:14px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  code, kbd { font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:.9em; }
+  kbd { border:1px solid var(--line); border-bottom-width:2px; border-radius:6px; padding:1px 6px; background:var(--card); white-space:nowrap; }
+  .grid { display:grid; gap:14px; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; }
+  .card p { margin:0; color:var(--muted); font-size:15px; }
+  table { width:100%; border-collapse:collapse; }
+  td { padding:9px 0; border-bottom:1px solid var(--line); vertical-align:top; }
+  td:first-child { width:190px; }
+  footer { margin-top:56px; color:var(--muted); font-size:14px; text-align:center; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="icon.png" alt="">
+    <h1>AeroDeck</h1>
+    <p class="lead">Open a whole project setup with one shortcut.<br>
+      A small native macOS app for <a href="https://github.com/nikitabobko/AeroSpace">AeroSpace</a>.</p>
+  </header>
+
+  <pre><code>curl -fsSL https://raw.githubusercontent.com/MarcellGranat/AeroDeck/main/install.sh | bash</code></pre>
+
+  <h2>How it works</h2>
+  <div class="grid">
+    <div class="card"><h3>1. Describe</h3><p>A workspace is a short bash script: the terminals, notes and apps that belong together.</p></div>
+    <div class="card"><h3>2. Launch</h3><p>Press <kbd>⌃⌥Space</kbd>, pick a workspace, press <kbd>↩</kbd>.</p></div>
+    <div class="card"><h3>3. Work</h3><p>AeroDeck picks an AeroSpace workspace, switches there and runs the script.</p></div>
+  </div>
+
+  <h2>A workspace</h2>
+<pre><code>#!/usr/bin/env bash
+# aerodeck:name = Thesis
+# aerodeck:dir = ~/projects/thesis
+# aerodeck:hotkey = ctrl+opt+t
+
+ad_obsidian "Thesis"
+ad_claude "$AERODECK_DIR" --continue
+ad_ghostty "$AERODECK_DIR" "npm run dev"</code></pre>
+  <p>Edit it in the app or in any editor. Scripts live in <code>~/.config/aerodeck/workspaces/</code>.</p>
+
+  <h2>What you get</h2>
+  <div class="grid">
+    <div class="card"><h3>Fixed or template</h3><p>Keep one instance of a project, or open as many copies of a template as you like.</p></div>
+    <div class="card"><h3>See what is open</h3><p>The launcher marks open workspaces and shows their Ghostty window titles.</p></div>
+    <div class="card"><h3>Existing windows</h3><p>If the target is busy, close, move or leave what is there. It asks by default.</p></div>
+    <div class="card"><h3>No gaps</h3><p>Optionally move later workspaces down when a numbered one empties.</p></div>
+    <div class="card"><h3>Archive</h3><p>Hide finished projects from the launcher without deleting them.</p></div>
+    <div class="card"><h3>Agent skill</h3><p>Ask your coding agent to “add this project to AeroDeck”.</p></div>
+  </div>
+
+  <h2>In the launcher</h2>
+  <table>
+    <tr><td><kbd>↩</kbd></td><td>Open. A fixed workspace that is already open is shown; a template opens another copy.</td></tr>
+    <tr><td><kbd>⌥↩</kbd></td><td>Reopen in place. This closes every window on that AeroSpace workspace without asking.</td></tr>
+    <tr><td><kbd>⌘↩</kbd></td><td>New Ghostty window there.</td></tr>
+    <tr><td><kbd>⌘W</kbd> or ✕</td><td>Pick which of its windows to close.</td></tr>
+    <tr><td><kbd>⌘E</kbd></td><td>Edit the workspace.</td></tr>
+  </table>
+
+  <h2>You need</h2>
+  <p>macOS 13 or newer, Xcode or the Command Line Tools, and
+    <a href="https://github.com/nikitabobko/AeroSpace">AeroSpace</a>.
+    <a href="https://ghostty.org">Ghostty</a> is needed for the terminal helpers and window titles.
+    The installer builds the app on your Mac.</p>
+
+  <footer><a href="https://github.com/MarcellGranat/AeroDeck">Source and full instructions on GitHub</a></footer>
+</main>
+</body>
+</html>
