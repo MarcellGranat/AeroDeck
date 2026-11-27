@@ -23,6 +23,7 @@ swiftc -O -swift-version 5 -parse-as-library \
   Sources/*.swift -o "$APP/Contents/MacOS/AeroDeck"
 
 cp Resources/Info.plist "$APP/Contents/Info.plist"
+cp -R skills "$APP/Contents/Resources/skills"
 iconutil -c icns Resources/AppIcon.iconset -o "$APP/Contents/Resources/AppIcon.icns"
 codesign --force --sign - "$APP" >/dev/null
 echo "✓ built $APP"

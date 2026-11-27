@@ -156,6 +156,7 @@ private struct IntegrationSettings: View {
                 Text("ad_open presses an app's “New Window” menu item, which needs Accessibility. After rebuilding AeroDeck, toggle it off and on again in that list.")
                     .font(.caption).foregroundStyle(.secondary)
             }
+            AgentSkillSection()
             Section {
                 Text(snippet)
                     .font(.system(size: 11, design: .monospaced))

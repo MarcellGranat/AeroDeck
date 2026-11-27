@@ -1,25 +1,73 @@
-# AeroDeck
+<p align="center">
+  <img src="Resources/AppIcon.iconset/icon_256x256.png" width="128" alt="AeroDeck icon">
+</p>
 
-A small native macOS app (SwiftUI) for AeroSpace. Each **workspace** is a bash script.
-Launching one switches AeroSpace to its workspace, can open a Ghostty window in the project
-folder, and runs the script (Obsidian vault, Claude Code session, dev servers…).
+<h1 align="center">AeroDeck</h1>
 
-## Build & install
+<p align="center">
+  Open a whole project setup with one shortcut.<br>
+  A small native macOS app for <a href="https://github.com/nikitabobko/AeroSpace">AeroSpace</a>.
+</p>
 
-Requires macOS 13+ and Xcode or the Command Line Tools (`xcode-select --install`).
+## What it does
+
+Each **workspace** is a short bash script: the terminals, Claude Code sessions, Obsidian
+vaults and apps that belong together. Launch it and AeroDeck picks an AeroSpace workspace,
+switches there and opens everything.
+
+- **Launcher** from anywhere (`⌃⌥Space`): open, jump to or close any workspace.
+- **Fixed and template workspaces:** one instance of a project, or as many as you like.
+- **Existing windows:** asks what to do with windows already on the target workspace.
+- **Closes gaps** (optional): when a numbered workspace empties, later ones move down.
+- **Plain files:** edit in the app or in any editor, and keep them in your dotfiles.
+- **Agent skill:** let your coding agent create workspaces for you.
+
+## Install
 
 ```bash
-./build.sh --install     # builds, copies to /Applications, launches
+curl -fsSL https://raw.githubusercontent.com/MarcellGranat/AeroDeck/main/install.sh | bash
 ```
 
-Then add this to `~/.aerospace.toml` so AeroSpace doesn't tile AeroDeck's own windows,
-and run `aerospace reload-config`:
+This downloads the source, builds it on your Mac, copies AeroDeck to `/Applications` and
+launches it. Run it again to update.
 
-```toml
-[[on-window-detected]]
-if.app-id = 'dev.aerodeck.AeroDeck'
-run = 'layout floating'
+You need:
+
+- macOS 13 or newer
+- Xcode or the Command Line Tools (`xcode-select --install`)
+- [AeroSpace](https://github.com/nikitabobko/AeroSpace)
+- [Ghostty](https://ghostty.org) for terminal windows; Obsidian and Claude Code only if your scripts use them
+
+### After installing
+
+1. Add this to `~/.aerospace.toml` so AeroSpace doesn't tile AeroDeck's own windows, then run
+   `aerospace reload-config`:
+
+   ```toml
+   [[on-window-detected]]
+   if.app-id = 'dev.aerodeck.AeroDeck'
+   run = 'layout floating'
+   ```
+2. Allow Accessibility in **Settings → Integrations → Permissions**.
+3. Optional: install the agent skill in **Settings → Integrations → Agent skill**.
+
+### From a clone
+
+```bash
+./build.sh              # build/AeroDeck.app
+./build.sh --install    # also copy to /Applications and launch
 ```
+
+### Uninstall
+
+Quit AeroDeck and delete `/Applications/AeroDeck.app`. Your workspaces stay in
+`~/.config/aerodeck/`; helper files are in `~/Library/Application Support/AeroDeck/`.
+
+## Agent skill
+
+[`skills/aerodeck-workspace`](skills/aerodeck-workspace/SKILL.md) ships inside the app.
+Install it from Settings for Claude Code (`~/.claude/skills`) or for Codex and other agents
+(`~/.agents/skills`), then ask your agent to "add this project to AeroDeck".
 
 ## Using it
 
