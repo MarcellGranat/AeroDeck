@@ -68,7 +68,7 @@ final class LauncherController: NSObject, NSWindowDelegate {
 
     private func matches() -> [Workspace] {
         let q = state.query.trimmed
-        let all = state.workspaces.isEmpty ? model.store.workspaces : state.workspaces
+        let all = (state.workspaces.isEmpty ? model.store.workspaces : state.workspaces).filter { !$0.isArchived }
         guard !q.isEmpty else { return all }
         let matches = all.filter {
             $0.name.localizedCaseInsensitiveContains(q)
@@ -256,7 +256,7 @@ struct LauncherView: View {
             if items.isEmpty {
                 VStack(spacing: 6) {
                     Image(systemName: "magnifyingglass").font(.title2).foregroundStyle(.tertiary)
-                    Text(store.workspaces.isEmpty ? "No workspaces yet" : "No matches")
+                    Text(store.workspaces.allSatisfy(\.isArchived) ? "No workspaces yet" : "No matches")
                         .foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -350,8 +350,8 @@ struct LauncherRow: View {
                 HStack(spacing: 6) {
                     Text(heading).font(.system(size: 14, weight: .medium))
                         .lineLimit(1).truncationMode(.middle)
-                    // The template itself and a copy opened from it must not look alike.
-                    if isOpenCopy {
+                    // What is open must not look like a template waiting to be opened.
+                    if instance != nil {
                         tag("Open", "circle.fill", tint: .green)
                     } else if ws.isTemplate {
                         tag("Template", "plus.square.on.square", tint: .primary)

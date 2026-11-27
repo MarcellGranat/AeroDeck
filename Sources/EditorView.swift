@@ -38,6 +38,7 @@ struct EditorView: View {
         .onChange(of: workspace) { newValue in
             // External edit (or our own save): adopt it unless we have unsaved changes.
             if draft == base { draft = newValue }
+            draft.isArchived = newValue.isArchived   // changed outside the form: never revert it
             base = newValue
         }
         .onDisappear { if dirty { store.save(draft) } }
@@ -78,6 +79,10 @@ struct EditorView: View {
                 }
                 .help("Close this workspace: pick from its windows, all preselected")
             }
+            Button { model.setArchived(workspace.id, !workspace.isArchived) } label: {
+                Image(systemName: workspace.isArchived ? "tray.and.arrow.up" : "archivebox").frame(width: 22)
+            }
+            .help(workspace.isArchived ? "Unarchive: show in the launcher again" : "Archive: keep it, but hide it from the launcher")
             Button { launch() } label: {
                 Label("Launch", systemImage: "play.fill")
                     .padding(.horizontal, 4)

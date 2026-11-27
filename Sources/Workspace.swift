@@ -29,6 +29,8 @@ struct Workspace: Identifiable, Hashable {
     var moveTo: String = ""
     /// Reusable: can be open several times. Otherwise "fixed": only once.
     var isTemplate: Bool = false
+    /// Kept, but left out of the launcher.
+    var isArchived: Bool = false
 
     var id: String { fileURL.path }
     var expandedDirectory: String { directory.expandingTilde }
@@ -80,7 +82,8 @@ struct Workspace: Identifiable, Hashable {
             body: bodyLines.joined(separator: "\n"),
             existing: ExistingPolicy(rawValue: (meta["existing"] ?? "").lowercased())?.rawValue ?? "ask",
             moveTo: meta["move_to"] ?? "",
-            isTemplate: ["true", "yes", "1", "on"].contains((meta["template"] ?? "").lowercased())
+            isTemplate: ["true", "yes", "1", "on"].contains((meta["template"] ?? "").lowercased()),
+            isArchived: ["true", "yes", "1", "on"].contains((meta["archived"] ?? "").lowercased())
         )
     }
 
@@ -96,6 +99,7 @@ struct Workspace: Identifiable, Hashable {
         out += "\(Self.headerPrefix)existing = \(clean(existing))\n"
         if !moveTo.trimmed.isEmpty { out += "\(Self.headerPrefix)move_to = \(clean(moveTo))\n" }
         if isTemplate { out += "\(Self.headerPrefix)template = true\n" }
+        if isArchived { out += "\(Self.headerPrefix)archived = true\n" }
         out += "\n"
         var b = body
         while b.hasSuffix("\n") { b.removeLast() }

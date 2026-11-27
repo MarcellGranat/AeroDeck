@@ -11,25 +11,11 @@ struct MainView: View {
     var body: some View {
         NavigationSplitView {
             List(selection: $model.selection) {
-                ForEach(store.workspaces) { ws in
-                    SidebarRow(ws: ws,
-                               running: runner.isRunning(ws.id),
-                               shown: model.displayWorkspace(ws),
-                               focused: !model.displayWorkspace(ws).isEmpty && model.displayWorkspace(ws) == model.focusedWorkspace,
-                               windows: model.windowCounts[model.displayWorkspace(ws)] ?? 0)
-                        .tag(ws.id)
-                        .contextMenu {
-                            Button("Launch") { model.launch(ws.id) }
-                            ForEach(QuickApp.allCases) { app in
-                                Button("New \(app.rawValue) Window Here") { model.newWindow(app, in: ws.id) }
-                            }
-                            Button("Close Workspace…") { model.closeWorkspace(ws.id) }
-                            Divider()
-                            Button("Duplicate") { if let d = store.duplicate(ws) { model.selection = d.id } }
-                            Button("Reveal in Finder") { NSWorkspace.shared.activateFileViewerSelecting([ws.fileURL]) }
-                            Divider()
-                            Button("Move to Trash…", role: .destructive) { confirmDelete = ws }
-                        }
+                ForEach(store.workspaces.filter { !$0.isArchived }) { row($0) }
+                if store.workspaces.contains(where: \.isArchived) {
+                    Section("Archived") {
+                        ForEach(store.workspaces.filter(\.isArchived)) { row($0) }
+                    }
                 }
             }
             .listStyle(.sidebar)
@@ -61,6 +47,28 @@ struct MainView: View {
         .onAppear {
             model.openMainWindowAction = { openWindow(id: "main") }
         }
+    }
+
+    private func row(_ ws: Workspace) -> some View {
+        SidebarRow(ws: ws,
+                   running: runner.isRunning(ws.id),
+                   shown: model.displayWorkspace(ws),
+                   focused: !model.displayWorkspace(ws).isEmpty && model.displayWorkspace(ws) == model.focusedWorkspace,
+                   windows: model.windowCounts[model.displayWorkspace(ws)] ?? 0)
+            .tag(ws.id)
+            .contextMenu {
+                Button("Launch") { model.launch(ws.id) }
+                ForEach(QuickApp.allCases) { app in
+                    Button("New \(app.rawValue) Window Here") { model.newWindow(app, in: ws.id) }
+                }
+                Button("Close Workspace…") { model.closeWorkspace(ws.id) }
+                Divider()
+                Button("Duplicate") { if let d = store.duplicate(ws) { model.selection = d.id } }
+                Button(ws.isArchived ? "Unarchive" : "Archive") { model.setArchived(ws.id, !ws.isArchived) }
+                Button("Reveal in Finder") { NSWorkspace.shared.activateFileViewerSelecting([ws.fileURL]) }
+                Divider()
+                Button("Move to Trash…", role: .destructive) { confirmDelete = ws }
+            }
     }
 
     private var statusBar: some View {

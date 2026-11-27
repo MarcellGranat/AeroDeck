@@ -96,10 +96,16 @@ Each workspace is **Fixed** (default) or **Template**, set with *Type* in the ed
 
 Open rows have an `✕` button that does the same as `⌘W`.
 
+## Archiving
+
+Archive a workspace with the box button in the editor, or by right-clicking it in the sidebar
+(`# aerodeck:archived = true`). It disappears from the launcher, even while it is open, and moves
+to **Archived** in the sidebar. Its shortcut and menu bar entry keep working.
+
 ## Window titles in the launcher
 
 An open row shows the title of the Ghostty window on its AeroSpace workspace, and typing part
-of that title finds it. An open copy of a template is named after that title and tagged **Open**
+of that title finds it. Every open row is tagged **Open**. An open copy of a template is named after that title
 (without a title it keeps the workspace name); the row that opens a new one is tagged **Template**. With herdr this tells you which herdr workspace
 each copy is showing.
 

@@ -325,6 +325,12 @@ final class AppModel: ObservableObject {
     func ghosttySelected() { if let id = selection { ghostty(id) } }
     func newWindowSelected(_ app: QuickApp) { if let id = selection { newWindow(app, in: id) } }
 
+    func setArchived(_ id: String, _ archived: Bool) {
+        guard var ws = workspace(id) else { return }
+        ws.isArchived = archived
+        store.save(ws)
+    }
+
     func newWorkspace() {
         if let ws = store.create(name: "New Workspace") {
             selection = ws.id

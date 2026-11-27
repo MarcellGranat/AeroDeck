@@ -112,6 +112,7 @@ final class WorkspaceStore: ObservableObject {
         copy.fileURL = url
         copy.name = ws.name + " Copy"
         copy.hotkey = ""
+        copy.isArchived = false
         save(copy)
         return copy
     }
