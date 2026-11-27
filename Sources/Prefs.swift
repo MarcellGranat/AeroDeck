@@ -19,6 +19,7 @@ enum Prefs {
         static let lastSelection = "lastSelection"
         static let seeded = "seeded"
         static let showLog = "showLog"
+        static let compactWorkspaces = "compactWorkspaces"
     }
 
     enum Default {
@@ -34,6 +35,7 @@ enum Prefs {
         static let aerospacePath = ""
         static let ghosttyApp = "Ghostty"
         static let extraPath = ""
+        static let compactWorkspaces = false
     }
 
     static var d: UserDefaults { .standard }
@@ -53,6 +55,7 @@ enum Prefs {
             Key.ghosttyApp: Default.ghosttyApp,
             Key.extraPath: Default.extraPath,
             Key.showLog: true,
+            Key.compactWorkspaces: Default.compactWorkspaces,
         ])
     }
 
@@ -70,6 +73,7 @@ enum Prefs {
     static var aerospacePath: String { d.string(forKey: Key.aerospacePath) ?? "" }
     static var ghosttyApp: String { d.string(forKey: Key.ghosttyApp) ?? Default.ghosttyApp }
     static var extraPath: String { d.string(forKey: Key.extraPath) ?? "" }
+    static var compactWorkspaces: Bool { d.bool(forKey: Key.compactWorkspaces) }
 }
 
 extension String {

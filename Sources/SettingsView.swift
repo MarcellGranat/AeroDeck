@@ -21,6 +21,7 @@ private struct GeneralSettings: View {
     @AppStorage(Prefs.Key.showDockIcon) private var showDockIcon = Prefs.Default.showDockIcon
     @AppStorage(Prefs.Key.showMenuBar) private var showMenuBar = Prefs.Default.showMenuBar
     @AppStorage(Prefs.Key.workspacesFolder) private var folder = Prefs.Default.workspacesFolder
+    @AppStorage(Prefs.Key.compactWorkspaces) private var compact = Prefs.Default.compactWorkspaces
 
     var body: some View {
         Form {
@@ -37,6 +38,13 @@ private struct GeneralSettings: View {
             Toggle("Show in menu bar", isOn: $showMenuBar)
                 .disabled(!showDockIcon && showMenuBar)
                 .help("Keep at least one of Dock or menu bar so you can reach the app")
+
+            Section {
+                Toggle("Close gaps between workspaces", isOn: $compact)
+            } footer: {
+                Text("When a numbered AeroSpace workspace becomes empty, later ones move down to fill it. Workspaces with a fixed number stay put.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
 
             Section {
                 HStack {

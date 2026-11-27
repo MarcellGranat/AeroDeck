@@ -28,6 +28,7 @@ final class AppModel: ObservableObject {
     private var cancellables = Set<AnyCancellable>()
     private var prefsSignature = ""
     private var started = false
+    private var pendingLaunches = 0
 
     private init() {
         Prefs.registerDefaults()
@@ -73,6 +74,7 @@ final class AppModel: ObservableObject {
             .store(in: &cancellables)
 
         refreshStatus()
+        watchForEmptyWorkspaces()
     }
 
     // MARK: Preferences
@@ -155,8 +157,10 @@ final class AppModel: ObservableObject {
     func launch(_ id: String) {
         guard let ws = workspace(id) else { return }
         launcher.hide()
+        pendingLaunches += 1
         Task { @MainActor [weak self] in
             guard let self else { return }
+            defer { self.pendingLaunches -= 1 }
             let target = await self.resolveTarget(ws.aerospaceWorkspace)
             var resolved = ws
             resolved.aerospaceWorkspace = target
@@ -177,6 +181,19 @@ final class AppModel: ObservableObject {
         var map = lastResolved.filter { $0.value != target }
         map[id] = target
         lastResolved = map
+    }
+
+    /// A launch is being prepared, or a script is still running.
+    var isLaunching: Bool { pendingLaunches > 0 || runner.isBusy }
+
+    /// Forget whatever was recorded on an AeroSpace workspace.
+    func release(_ target: String) {
+        lastResolved = lastResolved.filter { $0.value != target }
+    }
+
+    /// Its windows were moved: whatever lived on `from` now lives on `to`.
+    func relocate(from: String, to: String) {
+        lastResolved = lastResolved.mapValues { $0 == from ? to : $0 }
     }
 
     /// Where a workspace lives right now: its fixed AeroSpace workspace, or where it last opened.

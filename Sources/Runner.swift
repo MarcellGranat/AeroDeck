@@ -63,6 +63,7 @@ final class Runner: ObservableObject {
     static let focusedKey = "__focused__"
 
     func isRunning(_ id: String) -> Bool { states[id]?.running == true }
+    var isBusy: Bool { states.values.contains { $0.running } }
 
     /// Switch to the AeroSpace workspace, optionally open Ghostty, then run the script.
     func launch(_ ws: Workspace, preface: String = "") {
