@@ -5,53 +5,114 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AeroDeck: open a whole project with one shortcut</title>
 <meta name="description" content="A small native macOS app for AeroSpace that opens terminals, notes and apps for a project in one go.">
+<meta name="color-scheme" content="only light">
+<meta name="theme-color" content="#f6f5f1">
 <link rel="icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#fbfbfd; --fg:#1b1830; --muted:#5d5a72; --card:#fff; --line:#e4e2ee; --accent:#0e7c82; --code:#17132e; --code-fg:#eceaf7; }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg:#0f0d1c; --fg:#eceaf7; --muted:#a5a1bd; --card:#191630; --line:#2c2848; --accent:#4fc3c9; --code:#07060f; }
-  }
-  * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--fg); font:17px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-  main { max-width:760px; margin:0 auto; padding:0 22px 72px; }
-  header { text-align:center; padding:56px 0 8px; }
-  header img { width:128px; height:128px; }
-  h1 { font-size:44px; line-height:1.15; margin:8px 0; }
-  h2 { font-size:24px; margin:52px 0 14px; }
-  h3 { font-size:17px; margin:0 0 4px; }
+  :root { --bg:#f6f5f1; --surface:#fff; --ink:#14181c; --muted:#5d676f; --line:rgba(20,24,28,.1); --teal:#0f8f86; --amber:#d98a00; --radius:18px; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:400 17px/1.65 'Inter', system-ui, sans-serif; -webkit-font-smoothing:antialiased; }
+  main { max-width:880px; margin:0 auto; padding:0 22px 72px; }
+  header { text-align:center; padding:64px 0 36px; }
+  header img { width:112px; height:112px; filter:drop-shadow(0 22px 28px rgba(20,24,28,.18)); }
+  h1, h2, h3 { line-height:1.12; letter-spacing:-.02em; margin:0; }
+  h1 { font-size:clamp(2.4rem, 7vw, 4.2rem); font-weight:700; margin-top:14px; }
+  .grad { background:linear-gradient(100deg, var(--teal), var(--amber)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  h2 { font-size:clamp(1.5rem, 3vw, 2.1rem); font-weight:650; margin:0 0 22px; }
+  h3 { font-size:1.05rem; font-weight:600; margin-bottom:8px; }
+  section { margin-top:76px; }
   p { margin:0 0 12px; }
-  a { color:var(--accent); }
-  .lead { font-size:20px; color:var(--muted); }
-  pre { background:var(--code); color:var(--code-fg); padding:16px 18px; border-radius:12px; overflow-x:auto; font:14px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; }
-  code, kbd { font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:.9em; }
-  kbd { border:1px solid var(--line); border-bottom-width:2px; border-radius:6px; padding:1px 6px; background:var(--card); white-space:nowrap; }
-  .grid { display:grid; gap:14px; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; }
-  .card p { margin:0; color:var(--muted); font-size:15px; }
+  a { color:var(--teal); }
+  .kicker { font:500 .78rem/1 'JetBrains Mono', monospace; text-transform:uppercase; letter-spacing:.14em; color:var(--teal); margin:0 0 14px; }
+  .lead { font-size:1.2rem; color:var(--muted); margin:18px auto 0; max-width:46ch; }
+  pre { background:var(--surface); border:1px solid var(--line); padding:18px 20px; border-radius:var(--radius); overflow-x:auto; margin:0 0 14px; font:400 13.5px/1.6 'JetBrains Mono', ui-monospace, monospace; }
+  code, kbd { font-family:'JetBrains Mono', ui-monospace, monospace; font-size:.86em; }
+  kbd { border:1px solid var(--line); border-bottom-width:2px; border-radius:6px; padding:1px 6px; background:var(--surface); white-space:nowrap; }
+  .grid { display:grid; gap:18px; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); }
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:24px; }
+  .card p { margin:0; color:var(--muted); font-size:.95rem; }
+  .idx { display:block; font:500 .8rem 'JetBrains Mono', monospace; color:var(--amber); margin-bottom:18px; }
   table { width:100%; border-collapse:collapse; }
-  td { padding:9px 0; border-bottom:1px solid var(--line); vertical-align:top; }
+  td { padding:11px 0; border-bottom:1px solid var(--line); vertical-align:top; }
   td:first-child { width:190px; }
-  footer { margin-top:56px; color:var(--muted); font-size:14px; text-align:center; }
+  footer { margin-top:76px; padding-top:24px; border-top:1px solid var(--line); color:var(--muted); font-size:.85rem; text-align:center; }
+
+  /* Mock-up of the launcher, drawn in HTML with made-up workspaces. */
+  .stage { padding:clamp(14px, 5vw, 48px); border-radius:28px; background:linear-gradient(135deg, #e4efed, #f4e8d2); }
+  .launcher { max-width:580px; margin:0 auto; background:rgba(255,255,255,.94); border:1px solid var(--line); border-radius:14px; box-shadow:0 30px 50px -24px rgba(20,24,28,.4); overflow:hidden; font:400 13px/1.35 -apple-system, BlinkMacSystemFont, 'Inter', sans-serif; text-align:left; }
+  .search { display:flex; align-items:center; gap:10px; padding:15px 16px; border-bottom:1px solid var(--line); font-size:19px; color:#9aa0a6; }
+  .search span:first-child { flex:1; }
+  .on { font-size:11px; background:#eef0f1; border-radius:999px; padding:2px 8px; color:var(--muted); }
+  .rows { padding:6px; }
+  .row { display:flex; align-items:center; gap:11px; padding:7px 10px; border-radius:8px; }
+  .row.sel { background:#0a6cff; color:#fff; }
+  .ico { flex:none; width:30px; height:30px; border-radius:8px; display:grid; place-items:center; background:#e9ecef; font-size:14px; }
+  .sel .ico { background:rgba(255,255,255,.22); }
+  .text { flex:1; min-width:0; }
+  .name { display:flex; align-items:center; gap:6px; font-size:14px; font-weight:500; white-space:nowrap; }
+  .sub { font-size:11px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .sel .sub { color:rgba(255,255,255,.82); }
+  .tag { font-size:10px; font-weight:600; border-radius:999px; padding:0 7px; background:#eceef0; color:#3c4248; }
+  .tag.open { background:rgba(40,170,80,.15); color:#1e8a43; }
+  .sel .tag { background:rgba(255,255,255,.2); color:#fff; }
+  .num { flex:none; width:22px; height:22px; border-radius:6px; display:grid; place-items:center; font-weight:600; font-size:12px; background:#eef0f1; color:#3c4248; }
+  .num.none { background:none; border:1px dashed #c3c8cd; color:#9aa0a6; }
+  .sel .num { background:rgba(255,255,255,.2); border-color:rgba(255,255,255,.6); color:#fff; }
+  .x { flex:none; width:15px; height:15px; border-radius:50%; display:grid; place-items:center; font-size:11px; line-height:1; background:#9aa0a6; color:#fff; }
+  .x.hidden { visibility:hidden; }
+  .hints { display:flex; flex-wrap:wrap; gap:6px 14px; padding:8px 14px; border-top:1px solid var(--line); font-size:11px; color:var(--muted); }
+  .hints b { background:#eef0f1; border-radius:4px; padding:0 5px; margin-right:4px; font-weight:600; }
+  .hints span:last-child { margin-left:auto; }
+  figcaption { margin-top:12px; text-align:center; color:var(--muted); font-size:.85rem; }
+  figure { margin:0; }
 </style>
 </head>
 <body>
 <main>
   <header>
     <img src="icon.png" alt="">
-    <h1>AeroDeck</h1>
-    <p class="lead">Open a whole project setup with one shortcut.<br>
-      A small native macOS app for <a href="https://github.com/nikitabobko/AeroSpace">AeroSpace</a>.</p>
+    <h1>Aero<span class="grad">Deck</span></h1>
+    <p class="lead">Open a whole project setup with one shortcut. A small native macOS app for <a href="https://github.com/nikitabobko/AeroSpace">AeroSpace</a>.</p>
   </header>
 
-  <pre><code>curl -fsSL https://raw.githubusercontent.com/MarcellGranat/AeroDeck/main/install.sh | bash</code></pre>
+  <figure>
+    <div class="stage" role="img" aria-label="Illustration of the AeroDeck launcher listing example workspaces">
+      <div class="launcher" aria-hidden="true">
+        <div class="search"><span>Open a workspace…</span><span class="on">on 1</span></div>
+        <div class="rows">
+          <div class="row sel"><span class="ico">&gt;_</span><div class="text"><div class="name">Terminal <span class="tag">Template</span></div><div class="sub">Opens a new one</div></div><span class="num none">·</span><span class="x hidden">×</span></div>
+          <div class="row"><span class="ico">&gt;_</span><div class="text"><div class="name">mac: [2] website-redesign <span class="tag open">● Open</span></div><div class="sub">Terminal · workspace 2</div></div><span class="num">2</span><span class="x">×</span></div>
+          <div class="row"><span class="ico">&gt;_</span><div class="text"><div class="name">mac: [1] api-server <span class="tag open">● Open</span></div><div class="sub">Terminal · workspace 4</div></div><span class="num">4</span><span class="x">×</span></div>
+          <div class="row"><span class="ico">📖</span><div class="text"><div class="name">Thesis <span class="tag open">● Open</span></div><div class="sub">Workspace 3 · mac: writing chapter 2</div></div><span class="num">3</span><span class="x">×</span></div>
+          <div class="row"><span class="ico">📊</span><div class="text"><div class="name">Quarterly report </div><div class="sub">~/projects/report</div></div><span class="num none">·</span><span class="x hidden">×</span></div>
+        </div>
+        <div class="hints"><span><b>↩</b>Open</span><span><b>⌥↩</b>Relaunch</span><span><b>⌘↩</b>New Ghostty</span><span><b>⌘W</b>Close</span><span><b>⌘E</b>Edit</span><span><b>esc</b>Hide</span></div>
+      </div>
+    </div>
+    <figcaption>The launcher, illustrated with example workspaces.</figcaption>
+  </figure>
 
+  <section>
+    <p class="kicker">Install</p>
+  <pre><code>curl -fsSL https://raw.githubusercontent.com/MarcellGranat/AeroDeck/main/install.sh | bash</code></pre>
+  </section>
+
+  <section>
+  <p class="kicker">Basics</p>
   <h2>How it works</h2>
   <div class="grid">
-    <div class="card"><h3>1. Describe</h3><p>A workspace is a short bash script: the terminals, notes and apps that belong together.</p></div>
-    <div class="card"><h3>2. Launch</h3><p>Press <kbd>⌃⌥Space</kbd>, pick a workspace, press <kbd>↩</kbd>.</p></div>
-    <div class="card"><h3>3. Work</h3><p>AeroDeck picks an AeroSpace workspace, switches there and runs the script.</p></div>
+    <div class="card"><span class="idx">01</span><h3>Describe</h3><p>A workspace is a short bash script: the terminals, notes and apps that belong together.</p></div>
+    <div class="card"><span class="idx">02</span><h3>Launch</h3><p>Press <kbd>⌃⌥Space</kbd>, pick a workspace, press <kbd>↩</kbd>.</p></div>
+    <div class="card"><span class="idx">03</span><h3>Work</h3><p>AeroDeck picks an AeroSpace workspace, switches there and runs the script.</p></div>
   </div>
 
+  </section>
+
+  <section>
+  <p class="kicker">Script</p>
   <h2>A workspace</h2>
 <pre><code>#!/usr/bin/env bash
 # aerodeck:name = Thesis
@@ -63,6 +124,10 @@ ad_claude "$AERODECK_DIR" --continue
 ad_ghostty "$AERODECK_DIR" "npm run dev"</code></pre>
   <p>Edit it in the app or in any editor. Scripts live in <code>~/.config/aerodeck/workspaces/</code>.</p>
 
+  </section>
+
+  <section>
+  <p class="kicker">Features</p>
   <h2>What you get</h2>
   <div class="grid">
     <div class="card"><h3>Fixed or template</h3><p>Keep one instance of a project, or open as many copies of a template as you like.</p></div>
@@ -73,6 +138,10 @@ ad_ghostty "$AERODECK_DIR" "npm run dev"</code></pre>
     <div class="card"><h3>Agent skill</h3><p>Ask your coding agent to “add this project to AeroDeck”.</p></div>
   </div>
 
+  </section>
+
+  <section>
+  <p class="kicker">Keys</p>
   <h2>In the launcher</h2>
   <table>
     <tr><td><kbd>↩</kbd></td><td>Open. A fixed workspace that is already open is shown; a template opens another copy.</td></tr>
@@ -82,11 +151,17 @@ ad_ghostty "$AERODECK_DIR" "npm run dev"</code></pre>
     <tr><td><kbd>⌘E</kbd></td><td>Edit the workspace.</td></tr>
   </table>
 
+  </section>
+
+  <section>
+  <p class="kicker">Requirements</p>
   <h2>You need</h2>
   <p>macOS 13 or newer, Xcode or the Command Line Tools, and
     <a href="https://github.com/nikitabobko/AeroSpace">AeroSpace</a>.
     <a href="https://ghostty.org">Ghostty</a> is needed for the terminal helpers and window titles.
     The installer builds the app on your Mac.</p>
+
+  </section>
 
   <footer><a href="https://github.com/MarcellGranat/AeroDeck">Source and full instructions on GitHub</a></footer>
 </main>
