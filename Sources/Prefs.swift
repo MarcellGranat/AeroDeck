@@ -118,8 +118,14 @@ enum Env {
         return candidates.first { FileManager.default.isExecutableFile(atPath: $0) } ?? "aerospace"
     }
 
+    static let sessionVariables = ["HERDR_", "CLAUDECODE", "CLAUDE_CODE_", "CLAUDE_PID", "CLAUDE_EFFORT", "AI_AGENT"]
+
     static func base() -> [String: String] {
-        var env = ProcessInfo.processInfo.environment
+        // If AeroDeck was started from a terminal, don't pass that session on:
+        // herdr, for one, refuses to start when it thinks it is already inside herdr.
+        var env = ProcessInfo.processInfo.environment.filter { name, _ in
+            !sessionVariables.contains { name.hasPrefix($0) }
+        }
         env["PATH"] = path
         env["AERODECK_AEROSPACE"] = aerospacePath
         env["AERODECK_LIB"] = libURL.path

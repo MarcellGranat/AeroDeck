@@ -32,5 +32,9 @@ if [ "${1:-}" = "--install" ]; then
   rm -rf /Applications/AeroDeck.app
   cp -R "$APP" /Applications/
   echo "✓ installed to /Applications/AeroDeck.app"
+  # `open` hands this shell's environment to the app: leave out the terminal session's.
+  for v in $(compgen -e); do
+    case "$v" in HERDR_*|CLAUDE*|AI_AGENT|GHOSTTY_*) unset "$v" ;; esac
+  done
   open /Applications/AeroDeck.app
 fi
