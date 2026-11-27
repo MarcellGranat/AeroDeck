@@ -74,6 +74,7 @@ final class LauncherController: NSObject, NSWindowDelegate {
             $0.name.localizedCaseInsensitiveContains(q)
                 || $0.aerospaceWorkspace.localizedCaseInsensitiveContains(q)
                 || $0.directory.localizedCaseInsensitiveContains(q)
+                || model.openNumbers($0).contains { titleMatches($0, q) }
         }
         // Exact AeroSpace workspace match ("T") first, then name prefix matches.
         return matches.sorted { a, b in
@@ -86,14 +87,28 @@ final class LauncherController: NSObject, NSWindowDelegate {
         }
     }
 
+    private func titleMatches(_ number: String, _ q: String) -> Bool {
+        model.terminalTitle(on: number)?.localizedCaseInsensitiveContains(q) ?? false
+    }
+
+    /// Found only through a window title: list just those windows, so ↩ goes there.
+    private func narrowed(_ items: [LauncherItem], for ws: Workspace) -> [LauncherItem] {
+        let q = state.query.trimmed
+        guard !q.isEmpty, ![ws.name, ws.aerospaceWorkspace, ws.directory]
+            .contains(where: { $0.localizedCaseInsensitiveContains(q) }) else { return items }
+        return items.filter { item in item.instance.map { titleMatches($0, q) } ?? false }
+    }
+
     func items() -> [LauncherItem] {
-        matches().flatMap { ws -> [LauncherItem] in
-            let open = model.openNumbers(ws)
-            if ws.isTemplate {
-                return [LauncherItem(ws: ws, instance: nil)] + open.map { LauncherItem(ws: ws, instance: $0) }
-            }
-            return [LauncherItem(ws: ws, instance: open.last)]
+        matches().flatMap { ws in narrowed(rows(for: ws), for: ws) }
+    }
+
+    private func rows(for ws: Workspace) -> [LauncherItem] {
+        let open = model.openNumbers(ws)
+        if ws.isTemplate {
+            return [LauncherItem(ws: ws, instance: nil)] + open.map { LauncherItem(ws: ws, instance: $0) }
         }
+        return [LauncherItem(ws: ws, instance: open.last)]
     }
 
     func close(_ item: LauncherItem) {
@@ -259,6 +274,7 @@ struct LauncherView: View {
                                             isFocused: !shown.isEmpty && shown == model.focusedWorkspace,
                                             windows: item.instance.flatMap { model.windowCounts[$0] } ?? 0,
                                             instance: item.instance,
+                                            title: item.instance.flatMap { model.terminalTitle(on: $0) },
                                             close: { controller.close(item) })
                                     .id(item.id)
                                     .contentShape(Rectangle())
@@ -324,6 +340,7 @@ struct LauncherRow: View {
     let isFocused: Bool
     let windows: Int
     let instance: String?
+    let title: String?
     let close: () -> Void
 
     var body: some View {
@@ -377,6 +394,7 @@ struct LauncherRow: View {
     }
 
     private var subtitle: String {
+        if let instance, let title { return "Workspace \(instance) · \(title)" }
         if ws.isTemplate {
             if let instance { return "Open on workspace \(instance)" }
             return "Opens a new one"

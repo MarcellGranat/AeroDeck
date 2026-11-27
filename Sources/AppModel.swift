@@ -14,6 +14,8 @@ final class AppModel: ObservableObject {
     }
     @Published private(set) var focusedWorkspace: String?
     @Published private(set) var windowCounts: [String: Int] = [:]
+    /// Ghostty window titles per AeroSpace workspace. Empty with any other terminal.
+    @Published private(set) var terminalTitles: [String: [String]] = [:]
     @Published private(set) var aerospaceWorkspaces: [String] = []
     @Published private(set) var aerospaceStatus: String?   // nil = OK, else error text
     @Published private(set) var hotkeyConflicts: [String] = []
@@ -150,6 +152,14 @@ final class AppModel: ObservableObject {
 
     /// The AeroSpace workspace to show for a workspace: where it last opened, or its fixed one.
     func displayWorkspace(_ ws: Workspace) -> String { target(for: ws) }
+
+    static let ghosttyBundleID = "com.mitchellh.ghostty"
+
+    /// What the Ghostty windows on an AeroSpace workspace call themselves (herdr puts its
+    /// workspace there). nil if there is nothing to show.
+    func terminalTitle(on number: String) -> String? {
+        terminalTitles[number].map { $0.joined(separator: " · ") }
+    }
 
     /// The AeroSpace workspaces it is open on right now (as of the last status refresh).
     func openNumbers(_ ws: Workspace) -> [String] {
@@ -352,14 +362,24 @@ final class AppModel: ObservableObject {
                     : focused.trimmed
                 self.focusedWorkspace = nil
                 self.windowCounts = [:]
+                self.terminalTitles = [:]
                 return
             }
             self.aerospaceStatus = nil
             self.focusedWorkspace = focused.trimmed
-            let (listed, wins) = await Shell.aerospace(["list-windows", "--all", "--format", "%{workspace}"])
+            let (listed, wins) = await Shell.aerospace(["list-windows", "--all", "--format", "%{workspace}|%{app-bundle-id}|%{window-title}"])
             var counts: [String: Int] = [:]
-            for line in wins.split(separator: "\n") { counts[line.trimmingCharacters(in: .whitespaces), default: 0] += 1 }
+            var titles: [String: [String]] = [:]
+            for line in wins.split(separator: "\n") {
+                let p = line.split(separator: "|", maxSplits: 2, omittingEmptySubsequences: false).map(String.init)
+                let number = p[0].trimmed
+                counts[number, default: 0] += 1
+                if p.count == 3, p[1] == Self.ghosttyBundleID, !p[2].trimmed.isEmpty {
+                    titles[number, default: []].append(p[2].trimmed)
+                }
+            }
             self.windowCounts = counts
+            self.terminalTitles = titles
             // Closed by hand: stop counting it as open.
             if listed == 0, !self.isLaunching { self.opened.keep { counts[$0] != nil } }
             let (_, all) = await Shell.aerospace(["list-workspaces", "--all"])

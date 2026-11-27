@@ -36,7 +36,7 @@ You need:
 - macOS 13 or newer
 - Xcode or the Command Line Tools (`xcode-select --install`)
 - [AeroSpace](https://github.com/nikitabobko/AeroSpace)
-- [Ghostty](https://ghostty.org) for terminal windows; Obsidian and Claude Code only if your scripts use them
+- [Ghostty](https://ghostty.org) for the terminal helpers and window titles ([limitations](#window-titles-in-the-launcher)); Obsidian and Claude Code only if your scripts use them
 
 ### After installing
 
@@ -95,6 +95,22 @@ Each workspace is **Fixed** (default) or **Template**, set with *Type* in the ed
   new one and a row for each open instance (`↩` goes there, `⌥↩` reopens that one).
 
 Open rows have an `✕` button that does the same as `⌘W`.
+
+## Window titles in the launcher
+
+An open row shows the title of the Ghostty window on its AeroSpace workspace, and typing part
+of that title finds it. With herdr this tells you which herdr workspace
+each copy is showing.
+
+**Limitations**
+
+- Titles are read from **Ghostty only**. With another terminal the rows work as usual, just
+  without a title.
+- AeroDeck doesn't ask herdr or any other program: it shows whatever the window is called. A
+  fixed `title` in your Ghostty config, or a program that sets no title, leaves nothing useful.
+- Titles are read when the launcher opens.
+- `ad_ghostty`, `ad_claude` and `ad_ssh` also need Ghostty. For another terminal, use
+  `ad_open <app>` in your scripts.
 
 ## Which AeroSpace workspace
 
