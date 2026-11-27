@@ -17,9 +17,9 @@ final class AppModel: ObservableObject {
     @Published private(set) var aerospaceWorkspaces: [String] = []
     @Published private(set) var aerospaceStatus: String?   // nil = OK, else error text
     @Published private(set) var hotkeyConflicts: [String] = []
-    /// Where dynamic workspaces ("first empty", "2,3,4") last opened.
-    @Published var lastResolved: [String: String] = [:] {
-        didSet { UserDefaults.standard.set(lastResolved, forKey: "lastResolved") }
+    /// Where each workspace is currently open.
+    @Published var opened = OpenRegistry() {
+        didSet { UserDefaults.standard.set(opened.map, forKey: "openedOn") }
     }
 
     var openMainWindowAction: (() -> Void)?
@@ -35,7 +35,12 @@ final class AppModel: ObservableObject {
         store = WorkspaceStore(folder: Prefs.workspacesFolderURL)
         runner = Runner()
         selection = UserDefaults.standard.string(forKey: Prefs.Key.lastSelection)
-        lastResolved = (UserDefaults.standard.dictionary(forKey: "lastResolved") as? [String: String]) ?? [:]
+        if let saved = UserDefaults.standard.dictionary(forKey: "openedOn") as? [String: [String]] {
+            opened = OpenRegistry(map: saved)
+        } else {   // older versions remembered one number per workspace
+            let old = (UserDefaults.standard.dictionary(forKey: "lastResolved") as? [String: String]) ?? [:]
+            opened = OpenRegistry(map: old.mapValues { [$0] })
+        }
     }
 
     func start() {
@@ -143,9 +148,13 @@ final class AppModel: ObservableObject {
 
     // MARK: Actions
 
-    /// The AeroSpace workspace to show for a workspace: its fixed one, or where it last opened.
-    func displayWorkspace(_ ws: Workspace) -> String {
-        ws.isDynamicTarget ? (lastResolved[ws.id] ?? "") : ws.aerospaceWorkspace.trimmed
+    /// The AeroSpace workspace to show for a workspace: where it last opened, or its fixed one.
+    func displayWorkspace(_ ws: Workspace) -> String { target(for: ws) }
+
+    /// The AeroSpace workspaces it is open on right now (as of the last status refresh).
+    func openNumbers(_ ws: Workspace) -> [String] {
+        let all = opened.numbers(of: ws.id).filter { (windowCounts[$0] ?? 0) > 0 }
+        return ws.isTemplate ? all : Array(all.suffix(1))
     }
 
     var selectedWorkspace: Workspace? {
@@ -154,63 +163,83 @@ final class AppModel: ObservableObject {
 
     func workspace(_ id: String) -> Workspace? { store.workspaces.first { $0.id == id } }
 
-    func launch(_ id: String) {
+    /// Open it. A fixed workspace that is already open has its windows closed and is
+    /// reopened on the same number; a template opens another one, unless `replacing`
+    /// names the instance to reopen.
+    func launch(_ id: String, replacing: String? = nil) {
         guard let ws = workspace(id) else { return }
         launcher.hide()
         pendingLaunches += 1
         Task { @MainActor [weak self] in
             guard let self else { return }
             defer { self.pendingLaunches -= 1 }
-            let target = await self.resolveTarget(ws.aerospaceWorkspace)
-            var resolved = ws
-            resolved.aerospaceWorkspace = target
-            let (proceed, note) = await self.prepareTargetWorkspace(resolved)
-            guard proceed else { return }
-            self.claim(target, for: id)
+            let old = replacing ?? (ws.isTemplate ? nil : self.opened.numbers(of: id).last)
+            var stale: [ExistingWindow] = []
+            if let old { stale = await self.windows(on: old) }
+
+            let target: String
+            let note: String
+            if let old, !stale.isEmpty {
+                guard await self.closeAll(stale, on: old) else { return }
+                target = old
+                note = "[aerodeck] reopening on workspace \(old)\n"
+            } else {
+                var picked = await self.resolveTarget(ws.aerospaceWorkspace)
+                // Never open a template on top of another instance of itself.
+                if ws.isTemplate, self.opened.numbers(of: id).contains(picked),
+                   !(await self.windows(on: picked)).isEmpty {
+                    picked = await self.firstEmptyWorkspace(excluding: picked)
+                }
+                var resolved = ws
+                resolved.aerospaceWorkspace = picked
+                let (proceed, prepared) = await self.prepareTargetWorkspace(resolved)
+                guard proceed else { return }
+                target = picked
+                note = (picked == ws.aerospaceWorkspace.trimmed ? "" : "[aerodeck] picked workspace \(picked)\n") + prepared
+            }
+            self.opened.claim(target, for: id, single: !ws.isTemplate)
             var current = self.workspace(id) ?? ws
             current.aerospaceWorkspace = target
-            let picked = ws.isDynamicTarget ? "[aerodeck] picked workspace \(target)\n" : ""
-            self.runner.launch(current, preface: picked + note)
+            self.runner.launch(current, preface: note)
             self.refreshSoon()
         }
     }
 
-    /// Record that `id` now lives on `target`. Whatever opened there before loses it,
-    /// so activating that one launches it again instead of jumping to these windows.
-    private func claim(_ target: String, for id: String) {
-        var map = lastResolved.filter { $0.value != target }
-        map[id] = target
-        lastResolved = map
+    /// False if something is still there after a few seconds (a "really close?" dialog);
+    /// that workspace is then shown instead of opening a second copy next to it.
+    private func closeAll(_ windows: [ExistingWindow], on target: String) async -> Bool {
+        for w in windows { _ = await Shell.aerospace(["close", "--window-id", w.id]) }
+        for _ in 0..<15 {
+            try? await Task.sleep(nanoseconds: 200_000_000)
+            if await self.windows(on: target).isEmpty { return true }
+        }
+        _ = await Shell.aerospace(["workspace", target])
+        return false
     }
 
     /// A launch is being prepared, or a script is still running.
     var isLaunching: Bool { pendingLaunches > 0 || runner.isBusy }
 
     /// Forget whatever was recorded on an AeroSpace workspace.
-    func release(_ target: String) {
-        lastResolved = lastResolved.filter { $0.value != target }
-    }
+    func release(_ target: String) { opened.release(target) }
 
     /// Its windows were moved: whatever lived on `from` now lives on `to`.
-    func relocate(from: String, to: String) {
-        lastResolved = lastResolved.mapValues { $0 == from ? to : $0 }
-    }
+    func relocate(from: String, to: String) { opened.relocate(from: from, to: to) }
 
-    /// Where a workspace lives right now: its fixed AeroSpace workspace, or where it last opened.
+    /// Where a workspace lives: where it last opened, else its fixed number, else "".
     func target(for ws: Workspace) -> String {
-        ws.isDynamicTarget ? (lastResolved[ws.id] ?? "") : ws.aerospaceWorkspace.trimmed
+        opened.numbers(of: ws.id).last ?? (ws.isDynamicTarget ? "" : ws.aerospaceWorkspace.trimmed)
     }
 
-    /// Enter / shortcut / menu: if the workspace is already open (its AeroSpace
-    /// workspace has windows since it was launched), just go there; else launch it.
-    func activate(_ id: String) {
-        guard workspace(id) != nil else { return }
+    /// Enter / shortcut / menu. A fixed workspace that is open is just shown; a
+    /// template opens another one. `on` shows that particular instance.
+    func activate(_ id: String, on instance: String? = nil) {
+        guard let ws = workspace(id) else { return }
         launcher.hide()
         Task { @MainActor [weak self] in
             guard let self else { return }
-            if let t = self.lastResolved[id], !t.isEmpty {
-                let open = await self.windows(on: t)
-                if !open.isEmpty {
+            if let t = instance ?? (ws.isTemplate ? nil : self.opened.numbers(of: id).last) {
+                if !(await self.windows(on: t)).isEmpty {
                     // Skip if already there, so auto-back-and-forth doesn't bounce away.
                     let (_, focused) = await Shell.aerospace(["list-workspaces", "--focused"])
                     if focused.trimmed != t { _ = await Shell.aerospace(["workspace", t]) }
@@ -222,12 +251,12 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// New Ghostty / Safari / Obsidian window on a workspace (its AeroSpace workspace,
-    /// or the current one if it hasn't opened yet). Existing windows elsewhere stay put.
-    func newWindow(_ app: QuickApp, in id: String) {
+    /// New Ghostty / Safari / Obsidian window on a workspace (`on`, else where it lives,
+    /// else the current one). Existing windows elsewhere stay put.
+    func newWindow(_ app: QuickApp, in id: String, on instance: String? = nil) {
         guard var ws = workspace(id) else { return }
         launcher.hide()
-        ws.aerospaceWorkspace = target(for: ws)   // "" = current workspace
+        ws.aerospaceWorkspace = instance ?? target(for: ws)   // "" = current workspace
         runner.newWindow(app, env: Env.forWorkspace(ws),
                          cwd: ws.directory.isEmpty ? Env.home : ws.expandedDirectory, key: ws.id)
         refreshSoon()
@@ -241,7 +270,9 @@ final class AppModel: ObservableObject {
             let (code, out) = await Shell.aerospace(["list-workspaces", "--focused"])
             let focused = code == 0 ? out.trimmed : ""
             var env: [String: String]
-            if !focused.isEmpty, var ws = self.store.workspaces.first(where: { self.target(for: $0) == focused }) {
+            if !focused.isEmpty, var ws = self.store.workspaces.first(where: {
+                self.opened.numbers(of: $0.id).contains(focused) || self.target(for: $0) == focused
+            }) {
                 ws.aerospaceWorkspace = focused
                 env = Env.forWorkspace(ws)
             } else {
@@ -262,19 +293,19 @@ final class AppModel: ObservableObject {
 
     /// Close a workspace: the picker for its AeroSpace workspace with every window
     /// (Safari windows and their tabs, terminals, …) already selected. ↩ confirms.
-    func closeWorkspace(_ id: String) {
+    func closeWorkspace(_ id: String, on instance: String? = nil) {
         guard let ws = workspace(id) else { return }
         launcher.hide()
-        let t = target(for: ws)
+        let t = instance ?? target(for: ws)
         guard !t.isEmpty else { NSSound.beep(); return }   // never launched: nothing to close
         closer.show(workspace: t, preselectAll: true, heading: "Close “\(ws.name)”", workspaceID: id)
     }
 
     func closeSelectedWorkspace() { if let id = selection { closeWorkspace(id) } }
 
-    /// After a workspace was closed: next Enter launches it instead of going there.
-    func forgetLaunch(_ id: String) {
-        lastResolved[id] = nil
+    /// After a workspace was closed: it no longer counts as open there.
+    func forgetLaunch(_ id: String, on target: String) {
+        opened.remove(target, from: id)
     }
 
     func ghostty(_ id: String) { newWindow(.ghostty, in: id) }
@@ -325,10 +356,12 @@ final class AppModel: ObservableObject {
             }
             self.aerospaceStatus = nil
             self.focusedWorkspace = focused.trimmed
-            let (_, wins) = await Shell.aerospace(["list-windows", "--all", "--format", "%{workspace}"])
+            let (listed, wins) = await Shell.aerospace(["list-windows", "--all", "--format", "%{workspace}"])
             var counts: [String: Int] = [:]
             for line in wins.split(separator: "\n") { counts[line.trimmingCharacters(in: .whitespaces), default: 0] += 1 }
             self.windowCounts = counts
+            // Closed by hand: stop counting it as open.
+            if listed == 0, !self.isLaunching { self.opened.keep { counts[$0] != nil } }
             let (_, all) = await Shell.aerospace(["list-workspaces", "--all"])
             self.aerospaceWorkspaces = all.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
         }

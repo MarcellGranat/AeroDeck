@@ -101,10 +101,10 @@ private struct ShortcutSettings: View {
                 }
             }
             Section("In the launcher") {
-                LabeledContent("Open (go there if already open)", value: "↩")
-                LabeledContent("Relaunch even if open", value: "⌥↩")
+                LabeledContent("Open (fixed: go there; template: new one)", value: "↩")
+                LabeledContent("Close its windows and reopen in place", value: "⌥↩")
                 LabeledContent("New Ghostty / Safari / Obsidian window there", value: "⌘↩  ⌘S  ⌘O")
-                LabeledContent("Close workspace (all its windows preselected)", value: "⌘W")
+                LabeledContent("Close workspace (all its windows preselected)", value: "⌘W  or  ✕")
                 LabeledContent("Edit workspace", value: "⌘E")
                 LabeledContent("Move selection", value: "↑ ↓  or  ⌃N ⌃P")
             }

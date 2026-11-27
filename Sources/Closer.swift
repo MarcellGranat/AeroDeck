@@ -116,10 +116,11 @@ final class CloserController: NSObject, NSWindowDelegate {
         guard !chosen.isEmpty else { NSSound.beep(); return }
         let wholeWorkspace = !state.allWorkspaces && chosen.count == state.items.count
         let wsID = state.closingWorkspaceID
+        let scope = state.workspace
         hide()
         Task { @MainActor in
             for w in chosen { _ = await Shell.aerospace(["close", "--window-id", w.id]) }
-            if wholeWorkspace, let id = wsID { self.model.forgetLaunch(id) }
+            if wholeWorkspace, let id = wsID { self.model.forgetLaunch(id, on: scope) }
             self.model.refreshSoon()
         }
     }

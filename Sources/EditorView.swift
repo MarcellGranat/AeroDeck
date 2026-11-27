@@ -142,6 +142,22 @@ struct EditorView: View {
                 }
             }
             GridRow {
+                label("Type")
+                HStack(spacing: 8) {
+                    Picker("", selection: $draft.isTemplate) {
+                        Text("Fixed").tag(false)
+                        Text("Template").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .fixedSize()
+                    Text(draft.isTemplate ? "Reusable: every launch opens another one"
+                                          : "Open once: launching again reopens it in place")
+                        .font(.caption).foregroundStyle(.secondary)
+                    Spacer()
+                }
+            }
+            GridRow {
                 label("Folder")
                 HStack(spacing: 6) {
                     TextField("~/projects/app", text: $draft.directory)

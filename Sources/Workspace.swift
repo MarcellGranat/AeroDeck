@@ -27,6 +27,8 @@ struct Workspace: Identifiable, Hashable {
     var existing: String = "ask"
     /// Where "move" sends them; empty = first empty workspace.
     var moveTo: String = ""
+    /// Reusable: can be open several times. Otherwise "fixed": only once.
+    var isTemplate: Bool = false
 
     var id: String { fileURL.path }
     var expandedDirectory: String { directory.expandingTilde }
@@ -77,7 +79,8 @@ struct Workspace: Identifiable, Hashable {
             icon: meta["icon"].flatMap { $0.isEmpty ? nil : $0 } ?? "square.grid.2x2",
             body: bodyLines.joined(separator: "\n"),
             existing: ExistingPolicy(rawValue: (meta["existing"] ?? "").lowercased())?.rawValue ?? "ask",
-            moveTo: meta["move_to"] ?? ""
+            moveTo: meta["move_to"] ?? "",
+            isTemplate: ["true", "yes", "1", "on"].contains((meta["template"] ?? "").lowercased())
         )
     }
 
@@ -92,6 +95,7 @@ struct Workspace: Identifiable, Hashable {
         out += "\(Self.headerPrefix)icon = \(clean(icon))\n"
         out += "\(Self.headerPrefix)existing = \(clean(existing))\n"
         if !moveTo.trimmed.isEmpty { out += "\(Self.headerPrefix)move_to = \(clean(moveTo))\n" }
+        if isTemplate { out += "\(Self.headerPrefix)template = true\n" }
         out += "\n"
         var b = body
         while b.hasSuffix("\n") { b.removeLast() }

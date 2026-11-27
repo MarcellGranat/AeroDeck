@@ -25,7 +25,7 @@ run = 'layout floating'
 
 | | |
 |---|---|
-| `⌃⌥Space` (anywhere) | Launcher: `↩` open (goes there if already open), `⌥↩` relaunch, `⌘↩`/`⌘S`/`⌘O` new Ghostty/Safari/Obsidian window there, `⌘E` edit |
+| `⌃⌥Space` (anywhere) | Launcher: `↩` open (see below), `⌥↩` reopen in place, `⌘↩`/`⌘S`/`⌘O` new Ghostty/Safari/Obsidian window there, `⌘E` edit |
 | `⌃⌥↩` / `⌃⌥B` / `⌃⌥O` (anywhere) | New Ghostty / Safari / Obsidian window on the focused AeroSpace workspace |
 | Per-workspace shortcut | Launch that workspace from anywhere |
 | `⌃⌥W` (anywhere) | Close windows: pick windows on the focused workspace (Tab = all workspaces); `↩` close, `⌘↩` quit their apps |
@@ -35,6 +35,18 @@ run = 'layout floating'
 All shortcuts can be changed in Settings. Turn off **Settings → General → Show in Dock** to keep AeroDeck in the menu bar only. Settings (appearance, Dock/menu bar, shortcuts, paths) are
 saved in UserDefaults; workspaces are files in `~/.config/aerodeck/workspaces/`
 (changeable, and live-reloaded when you edit them in another editor).
+
+## Fixed workspaces and templates
+
+Each workspace is **Fixed** (default) or **Template**, set with *Type* in the editor
+(`# aerodeck:template = true`).
+
+- **Fixed:** open only once. `↩` goes to it; `⌥↩` (or Launch) closes the windows on its
+  AeroSpace workspace and reopens it there, without asking.
+- **Template:** every `↩` or shortcut opens another one. The launcher lists a row that opens a
+  new one and a row for each open instance (`↩` goes there, `⌥↩` reopens that one).
+
+Open rows have an `✕` button that does the same as `⌘W`.
 
 ## Which AeroSpace workspace
 

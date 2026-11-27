@@ -9,6 +9,15 @@ final class LauncherState: ObservableObject {
     @Published var workspaces: [Workspace] = []
 }
 
+/// One launcher row. A fixed workspace has one; a template has one that opens a new
+/// instance, plus one for every instance that is already open.
+struct LauncherItem: Identifiable {
+    let ws: Workspace
+    let instance: String?   // AeroSpace workspace it is open on; nil = not open / "new"
+
+    var id: String { ws.id + "#" + (instance ?? "") }
+}
+
 final class LauncherPanel: NSPanel {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
@@ -57,7 +66,7 @@ final class LauncherController: NSObject, NSWindowDelegate {
         monitor = nil
     }
 
-    func items() -> [Workspace] {
+    private func matches() -> [Workspace] {
         let q = state.query.trimmed
         let all = state.workspaces.isEmpty ? model.store.workspaces : state.workspaces
         guard !q.isEmpty else { return all }
@@ -77,25 +86,46 @@ final class LauncherController: NSObject, NSWindowDelegate {
         }
     }
 
+    func items() -> [LauncherItem] {
+        matches().flatMap { ws -> [LauncherItem] in
+            let open = model.openNumbers(ws)
+            if ws.isTemplate {
+                return [LauncherItem(ws: ws, instance: nil)] + open.map { LauncherItem(ws: ws, instance: $0) }
+            }
+            return [LauncherItem(ws: ws, instance: open.last)]
+        }
+    }
+
+    func close(_ item: LauncherItem) {
+        guard let n = item.instance else { return }
+        hide()
+        model.closeWorkspace(item.ws.id, on: n)
+    }
+
     enum Action { case open, relaunch, newWindow(QuickApp), close }
 
     func perform(_ action: Action) {
         let list = items()
         guard list.indices.contains(state.index) else { return }
-        let ws = list[state.index]
+        let item = list[state.index]
+        let id = item.ws.id
+        // The "new" row of a template has no number of its own: "" = current workspace.
+        let place = item.instance ?? (item.ws.isTemplate ? "" : nil)
         hide()
         switch action {
-        case .open: model.activate(ws.id)          // go there if it's already open
-        case .relaunch: model.launch(ws.id)
-        case .newWindow(let app): model.newWindow(app, in: ws.id)
-        case .close: model.closeWorkspace(ws.id)
+        case .open: model.activate(id, on: item.instance)
+        case .relaunch: model.launch(id, replacing: item.instance)
+        case .newWindow(let app): model.newWindow(app, in: id, on: place)
+        case .close:
+            if item.ws.isTemplate && item.instance == nil { NSSound.beep() }
+            else { model.closeWorkspace(id, on: item.instance) }
         }
     }
 
     func edit() {
         let list = items()
         guard list.indices.contains(state.index) else { return }
-        model.selection = list[state.index].id
+        model.selection = list[state.index].ws.id
         hide()
         model.showMainWindow()
     }
@@ -219,14 +249,18 @@ struct LauncherView: View {
                 ScrollViewReader { proxy in
                     ScrollView {
                         LazyVStack(spacing: 2) {
-                            ForEach(Array(items.enumerated()), id: \.element.id) { i, ws in
-                                LauncherRow(ws: ws,
+                            ForEach(Array(items.enumerated()), id: \.element.id) { i, item in
+                                let shown = item.instance
+                                    ?? (item.ws.isTemplate || item.ws.isDynamicTarget ? "" : item.ws.aerospaceWorkspace.trimmed)
+                                LauncherRow(ws: item.ws,
                                             selected: i == state.index,
-                                            running: runner.isRunning(ws.id),
-                                            shown: model.displayWorkspace(ws),
-                                            isFocused: !model.displayWorkspace(ws).isEmpty && model.displayWorkspace(ws) == model.focusedWorkspace,
-                                            windows: model.windowCounts[model.displayWorkspace(ws)] ?? 0)
-                                    .id(ws.id)
+                                            running: (item.instance == nil || !item.ws.isTemplate) && runner.isRunning(item.ws.id),
+                                            shown: shown,
+                                            isFocused: !shown.isEmpty && shown == model.focusedWorkspace,
+                                            windows: item.instance.flatMap { model.windowCounts[$0] } ?? 0,
+                                            instance: item.instance,
+                                            close: { controller.close(item) })
+                                    .id(item.id)
                                     .contentShape(Rectangle())
                                     .onTapGesture(count: 2) { state.index = i; controller.perform(.open) }
                                     .onTapGesture { state.index = i }
@@ -247,7 +281,7 @@ struct LauncherView: View {
                 hint("↩", "Open")
                 hint("⌥↩", "Relaunch")
                 hint("⌘↩ ⌘S ⌘O", "New window")
-                hint("⌘W", "Close")
+                hint("⌘W ✕", "Close")
                 hint("⌘E", "Edit")
                 Spacer()
                 hint("esc", "Hide")
@@ -289,13 +323,23 @@ struct LauncherRow: View {
     let shown: String
     let isFocused: Bool
     let windows: Int
+    let instance: String?
+    let close: () -> Void
 
     var body: some View {
         HStack(spacing: 11) {
             WorkspaceIcon(symbol: ws.icon, size: 30, highlighted: selected)
             VStack(alignment: .leading, spacing: 1) {
-                Text(ws.name).font(.system(size: 14, weight: .medium))
-                Text(ws.directory.isEmpty ? "~" : ws.directory)
+                HStack(spacing: 6) {
+                    Text(ws.name).font(.system(size: 14, weight: .medium))
+                    if ws.isTemplate {
+                        Label("Template", systemImage: "square.on.square")
+                            .font(.system(size: 10, weight: .semibold))
+                            .padding(.horizontal, 5).padding(.vertical, 1)
+                            .background(Capsule().fill(Color.primary.opacity(0.1)))
+                    }
+                }
+                Text(subtitle)
                     .font(.system(size: 11))
                     .foregroundStyle(selected ? Color.white.opacity(0.8) : Color.secondary)
                     .lineLimit(1).truncationMode(.middle)
@@ -313,6 +357,15 @@ struct LauncherRow: View {
                     .foregroundStyle(selected ? Color.white.opacity(0.8) : Color.secondary)
             }
             WorkspaceBadge(name: shown, focused: isFocused, inverted: selected, dynamic: ws.isDynamicTarget)
+            // Kept in the layout when hidden, so the badges line up.
+            Button(action: close) {
+                Image(systemName: "xmark.circle.fill").font(.system(size: 15))
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(selected ? Color.white.opacity(0.85) : Color.secondary)
+            .help("Close its windows (pick from the list)")
+            .opacity(instance == nil ? 0 : 1)
+            .disabled(instance == nil)
         }
         .padding(.horizontal, 10)
         .frame(height: 46)
@@ -321,6 +374,14 @@ struct LauncherRow: View {
             RoundedRectangle(cornerRadius: 8, style: .continuous)
                 .fill(selected ? Color.accentColor : Color.clear)
         )
+    }
+
+    private var subtitle: String {
+        if ws.isTemplate {
+            if let instance { return "Open on workspace \(instance)" }
+            return "Opens a new one"
+        }
+        return ws.directory.isEmpty ? "~" : ws.directory
     }
 }
 
