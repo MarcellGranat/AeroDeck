@@ -65,7 +65,7 @@ ad_open <app> [open args]           # NEW window of an app (name or bundle id): 
 ad_link <url>                       # deep link, brings the app's window here: ad_link claude://claude.ai/new
 ad_safari [url]                     # new Safari tab in the Safari window on this workspace (new window if none)
 ad_url <url>                        # open a URL on this workspace (Safari → ad_safari)
-ad_is_host <name>                   # true if this Mac is <name> (hostname or computer-id.sh)
+ad_is_host <name>                   # true if this Mac is <name> (hostname or computer name)
 ad_layout tiles|accordion           # aerospace layout
 aero <args>                         # any aerospace command
 ad_log "message"                    # shows in AeroDeck's Output panel

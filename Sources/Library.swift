@@ -92,15 +92,11 @@ enum Library {
     }
 
     # True if this Mac matches <name> (case-insensitive substring of
-    # LocalHostName, ComputerName, hostname, or ~/dotfiles/just/computer-id.sh
-    # output): ad_is_host studio
+    # LocalHostName, ComputerName or hostname): ad_is_host studio
     ad_is_host() {
       local want names
       want="$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')"
       names="$(scutil --get LocalHostName 2>/dev/null) $(scutil --get ComputerName 2>/dev/null) $(hostname -s 2>/dev/null)"
-      # Also ask the dotfiles' machine-id script (Tailscale IP -> studio/mbp/…).
-      local idcmd="${AERODECK_COMPUTER_ID:-$HOME/dotfiles/just/computer-id.sh}"
-      [ -x "$idcmd" ] && names="$names $("$idcmd" 2>/dev/null)"
       names="$(printf '%s' "$names" | tr '[:upper:]' '[:lower:]')"
       case "$names" in *"$want"*) return 0 ;; *) return 1 ;; esac
     }
