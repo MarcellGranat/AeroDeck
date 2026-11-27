@@ -74,36 +74,70 @@
   .demo-wrap { margin-bottom:48px; }
   figcaption button { margin-left:8px; font:500 .8rem 'Inter', sans-serif; padding:4px 12px; border-radius:999px; border:1px solid var(--line); background:var(--surface); color:var(--ink); cursor:pointer; }
 
-  /* Animated demo: data-step on #demo drives everything. */
+  /* Animated demo: data-ws (bar), data-view (what is on screen), data-ui and data-pick drive it. */
   .screen { max-width:640px; margin:0 auto; aspect-ratio:16/10; display:flex; flex-direction:column; background:#fff; border-radius:14px; overflow:hidden; box-shadow:0 30px 50px -24px rgba(20,24,28,.4); font:500 12px/1.4 -apple-system, BlinkMacSystemFont, 'Inter', sans-serif; text-align:left; }
   .bar { display:flex; align-items:center; gap:5px; padding:7px 10px; border-bottom:1px solid var(--line); }
   .bar span { margin-left:auto; color:var(--muted); font-size:11px; }
   .ws { width:20px; height:20px; display:grid; place-items:center; border-radius:6px; background:#eef0f1; font-style:normal; transition:background .3s, color .3s; }
-  .desk { position:relative; flex:1; background:linear-gradient(160deg, #eef5f4, #faf3e6); }
-  .screen:not([data-step="4"]):not([data-step="5"]) .w1, .screen[data-step="4"] .w2, .screen[data-step="5"] .w2 { background:var(--ink); color:#fff; }
-  .mess i { position:absolute; width:46%; height:50%; border-radius:9px; background:#fff; border:1px solid var(--line); box-shadow:0 8px 20px -12px rgba(20,24,28,.35); transition:opacity .35s, transform .35s; }
+  .screen[data-ws="1"] .w1, .screen[data-ws="2"] .w2, .screen[data-ws="3"] .w3 { background:var(--ink); color:#fff; }
+  .desk { position:relative; flex:1; overflow:hidden; background:linear-gradient(160deg, #eef5f4, #faf3e6); }
+  .mess { opacity:0; transition:opacity .35s, transform .35s; }
+  .screen[data-view="mess"] .mess { opacity:1; }
+  .screen:not([data-view="mess"]) .mess { transform:translateX(-30%); }
+  .mess i { position:absolute; width:46%; height:50%; border-radius:9px; background:#fff; border:1px solid var(--line); box-shadow:0 8px 20px -12px rgba(20,24,28,.35); }
   .mess i::before { content:''; position:absolute; top:0; left:0; right:0; height:16px; border-bottom:1px solid var(--line); }
   .mess i:nth-child(1) { left:6%; top:9%; } .mess i:nth-child(2) { left:34%; top:24%; } .mess i:nth-child(3) { left:18%; top:40%; } .mess i:nth-child(4) { left:48%; top:6%; }
-  .screen[data-step="4"] .mess i, .screen[data-step="5"] .mess i { opacity:0; transform:translateX(-30%); }
+
+  .scene { position:absolute; inset:0; }
+  .win { position:absolute; background:#fff; border:1px solid var(--line); border-radius:9px; padding:9px 11px; overflow:hidden; opacity:0; transform:translateY(24px) scale(.94); transition:opacity .45s, transform .55s cubic-bezier(.2,.7,.2,1); }
+  .screen[data-view="1"] .s1 .win, .screen[data-view="2"] .s2 .win, .screen[data-view="3"] .s3 .win { opacity:1; transform:none; }
+  .scene .win:nth-child(2) { transition-delay:.18s; } .scene .win:nth-child(3) { transition-delay:.36s; }
+  .win em { display:block; font-style:normal; color:var(--muted); font-size:11px; margin-bottom:8px; }
+  .win code { display:block; font-size:11px; margin-bottom:8px; white-space:nowrap; }
+  .win code.ok { color:#1e8a43; }
+  .win s { display:block; height:6px; border-radius:3px; background:#e8eaec; margin-bottom:7px; width:86%; }
+  .win s:nth-of-type(2n) { width:62%; } .win s:nth-of-type(3n) { width:74%; }
+
+  /* 1: browsing */
+  .chat { left:2%; top:3%; width:37%; height:94%; border-top:3px solid #10a37f; }
+  .chat p { margin:0 0 8px; padding:7px 9px; border-radius:9px; font-size:11px; }
+  .chat .me { margin-left:24%; background:#eef0f1; }
+  .chat .bot { margin-right:8%; padding-bottom:0; }
+  .safari { left:41%; top:3%; width:57%; height:94%; border-top:3px solid #0a6cff; }
+  .url { background:#eef0f1; border-radius:6px; padding:3px 8px; margin-bottom:10px; color:var(--muted); font-size:11px; text-align:center; }
+  .hero-img { height:36%; border-radius:7px; margin-bottom:10px; background:linear-gradient(135deg, #cfe6ff, #e9d8ff); }
+
+  /* 2: thesis */
+  .notes { left:2%; top:3%; width:47%; height:94%; border-top:3px solid var(--teal); }
+  .claude { left:51%; top:3%; width:47%; height:45.5%; border-top:3px solid var(--amber); }
+  .server { left:51%; top:51.5%; width:47%; height:45.5%; border-top:3px solid var(--ink); }
+
+  /* 3: vibe coding */
+  .preview { left:2%; top:3%; width:55%; height:62%; border-top:3px solid #8b5cf6; }
+  .app { display:flex; flex-direction:column; align-items:center; gap:7px; height:calc(100% - 24px); justify-content:center; border-radius:8px; background:#17132e; }
+  .app b { width:34px; height:34px; border-radius:10px; background:linear-gradient(135deg, var(--teal), var(--amber)); }
+  .app span { width:55%; height:5px; border-radius:3px; background:rgba(255,255,255,.22); }
+  .app span:nth-of-type(2) { width:42%; } .app span:nth-of-type(3) { width:48%; }
+  .app u { text-decoration:none; color:#17132e; background:var(--amber); border-radius:999px; padding:3px 14px; font-size:11px; font-weight:600; }
+  .agent { left:59%; top:3%; width:39%; height:94%; background:#17132e; color:#eceaf7; border-top:3px solid #ec4899; }
+  .agent em { color:#a5a1bd; }
+  .agent code.ok { color:#6ee7a0; }
+  .cursor { animation:blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity:.25; } }
+  .logs { left:2%; top:68%; width:55%; height:29%; border-top:3px solid var(--ink); }
+  .logs code { margin-bottom:2px; }
+
   .keys, .mini { position:absolute; z-index:2; left:50%; opacity:0; pointer-events:none; transition:opacity .25s, transform .35s cubic-bezier(.2,.7,.2,1); }
   .keys { bottom:10%; display:flex; gap:6px; transform:translate(-50%, 14px); }
   .keys kbd { font-size:15px; padding:6px 12px; box-shadow:0 8px 18px -10px rgba(20,24,28,.5); }
-  .screen[data-step="1"] .keys { opacity:1; transform:translate(-50%, 0); }
+  .screen[data-ui="keys"] .keys { opacity:1; transform:translate(-50%, 0); }
   .mini { top:16%; width:56%; background:#fff; border:1px solid var(--line); border-radius:11px; padding:5px; box-shadow:0 24px 44px -20px rgba(20,24,28,.55); transform:translate(-50%, 10px) scale(.96); }
-  .screen[data-step="2"] .mini, .screen[data-step="3"] .mini { opacity:1; transform:translate(-50%, 0) scale(1); }
+  .screen[data-ui="list"] .mini, .screen[data-ui="enter"] .mini { opacity:1; transform:translate(-50%, 0) scale(1); }
   .q { padding:7px 9px; color:#9aa0a6; border-bottom:1px solid var(--line); margin-bottom:4px; font-size:14px; }
   .opt { display:flex; justify-content:space-between; padding:6px 9px; border-radius:7px; transition:background .25s, color .25s; }
-  .screen[data-step="2"] .opt:nth-child(2), .screen[data-step="3"] .pick { background:#0a6cff; color:#fff; }
-  .opt b { opacity:0; } .screen[data-step="3"] .opt b { opacity:1; }
-  .win { position:absolute; background:#fff; border:1px solid var(--line); border-radius:9px; padding:9px 11px; overflow:hidden; opacity:0; transform:translateY(24px) scale(.94); transition:opacity .45s, transform .55s cubic-bezier(.2,.7,.2,1); }
-  .win em { display:block; font-style:normal; color:var(--muted); font-size:11px; margin-bottom:8px; }
-  .win code { display:block; font-size:11px; margin-bottom:8px; white-space:nowrap; }
-  .win s { display:block; height:6px; border-radius:3px; background:#e8eaec; margin-bottom:7px; width:86%; }
-  .win s:nth-of-type(2n) { width:62%; } .win s:nth-of-type(3n) { width:74%; }
-  .notes { left:2%; top:3%; width:47%; height:94%; border-top:3px solid var(--teal); }
-  .claude { left:51%; top:3%; width:47%; height:45.5%; border-top:3px solid var(--amber); transition-delay:.18s; }
-  .server { left:51%; top:51.5%; width:47%; height:45.5%; border-top:3px solid var(--ink); transition-delay:.36s; }
-  .screen[data-step="4"] .win, .screen[data-step="5"] .win { opacity:1; transform:none; }
+  .screen[data-pick="1"] .o1, .screen[data-pick="2"] .o2, .screen[data-pick="3"] .o3 { background:#0a6cff; color:#fff; }
+  .opt b { opacity:0; }
+  .screen[data-ui="enter"][data-pick="1"] .o1 b, .screen[data-ui="enter"][data-pick="2"] .o2 b, .screen[data-ui="enter"][data-pick="3"] .o3 b { opacity:1; }
 
   details { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:0 24px; margin-bottom:12px; }
   summary { cursor:pointer; padding:18px 0; font-weight:600; }
@@ -121,7 +155,7 @@
   .tile.d { --i:3; background:#6b7fd7; animation:down 6s infinite; }
   @keyframes leave { 0%, 20% { opacity:1; transform:none; } 32%, 92% { opacity:0; transform:scale(.4); } 100% { opacity:1; transform:none; } }
   @keyframes down { 0%, 45% { transform:none; } 62%, 88% { transform:translateX(calc(-100% - 26px)); } 100% { transform:none; } }
-  @media (prefers-reduced-motion: reduce) { .tile { animation:none !important; } .screen * { transition:none !important; } }
+  @media (prefers-reduced-motion: reduce) { .tile { animation:none !important; } .screen * { transition:none !important; animation:none !important; } }
 </style>
 </head>
 <body>
@@ -135,24 +169,39 @@
 
   <figure class="demo-wrap">
     <div class="stage">
-      <div class="screen" id="demo" data-step="0" role="img" aria-label="Animation: pressing the launcher shortcut, choosing Thesis, and its notes, Claude Code and dev server tiling onto an empty workspace">
+      <div class="screen" id="demo" data-ws="1" data-view="mess" data-ui="none" data-pick="1" role="img" aria-label="Animation: three setups opened one after another from the launcher. Browsing on workspace 1 with ChatGPT and Safari, Thesis on workspace 2 with notes, Claude Code and a dev server, and Vibe coding on workspace 3 with a coding agent, a live preview and a terminal.">
         <div class="bar" aria-hidden="true"><i class="ws w1">1</i><i class="ws w2">2</i><i class="ws w3">3</i><span>AeroSpace</span></div>
         <div class="desk" aria-hidden="true">
           <div class="mess"><i></i><i></i><i></i><i></i></div>
+
+          <div class="scene s1">
+            <div class="win chat"><em>ChatGPT</em><p class="me">Plan my week</p><p class="bot"><s></s><s></s><s></s></p><p class="me">Shorter, please</p><p class="bot"><s></s><s></s></p></div>
+            <div class="win safari"><em>Safari</em><div class="url">news.example.com</div><div class="hero-img"></div><s></s><s></s><s></s></div>
+          </div>
+
+          <div class="scene s2">
+            <div class="win notes"><em>Obsidian</em><s></s><s></s><s></s><s></s></div>
+            <div class="win claude"><em>Claude Code</em><code>&gt; continue chapter 2</code><s></s><s></s></div>
+            <div class="win server"><em>Ghostty</em><code>$ npm run dev</code><s></s></div>
+          </div>
+
+          <div class="scene s3">
+            <div class="win preview"><em>Live preview · localhost:3000</em><div class="app"><b></b><span></span><span></span><span></span><u>Sign up</u></div></div>
+            <div class="win agent"><em>Coding agent</em><code>&gt; make the button pop</code><code class="ok">✓ edited Button.tsx</code><code>&gt; add dark mode</code><code class="ok">✓ 3 files changed</code><code class="cursor">&gt; ▍</code></div>
+            <div class="win logs"><em>Ghostty</em><code>$ git diff --stat</code><code>$ npm test</code><code class="ok">✓ 12 passed</code></div>
+          </div>
+
           <div class="keys"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>Space</kbd></div>
           <div class="mini">
             <div class="q">Open a workspace…</div>
-            <div class="opt">Terminal</div>
-            <div class="opt pick">Thesis <b>↩</b></div>
-            <div class="opt">Quarterly report</div>
+            <div class="opt o1">Browsing <b>↩</b></div>
+            <div class="opt o2">Thesis <b>↩</b></div>
+            <div class="opt o3">Vibe coding <b>↩</b></div>
           </div>
-          <div class="win notes"><em>Obsidian</em><s></s><s></s><s></s><s></s></div>
-          <div class="win claude"><em>Claude Code</em><code>&gt; continue chapter 2</code><s></s><s></s></div>
-          <div class="win server"><em>Ghostty</em><code>$ npm run dev</code><s></s></div>
         </div>
       </div>
     </div>
-    <figcaption><span id="demo-caption">Thesis, notes, terminals and all, opened by one shortcut.</span> <button type="button" id="demo-toggle">Pause</button></figcaption>
+    <figcaption><span id="demo-caption">Three setups, each one shortcut away.</span> <button type="button" id="demo-toggle">Pause</button></figcaption>
   </figure>
 
   <figure>
@@ -305,24 +354,36 @@ ad_ssh myserver "~/projects/app" claude</code></pre>
   const demo = document.getElementById("demo");
   const caption = document.getElementById("demo-caption");
   const button = document.getElementById("demo-toggle");
-  const steps = [
-    [1700, "Four projects, one pile of windows."],
-    [1100, "Press the launcher shortcut."],
-    [900, "Pick a workspace."],
-    [800, "Hit return."],
-    [900, "AeroDeck switches to an empty workspace…"],
-    [3200, "…and everything for Thesis tiles into place."],
-  ];
+
+  // One frame: [milliseconds, caption, workspace, view, ui, picked row]
+  const steps = [[2000, "Three things to do, one pile of windows.", 1, "mess", "none", 1]];
+  const open = (number, name, from, view, done) => steps.push(
+    [1100, "Press the launcher shortcut.", from, view, "keys", number],
+    [1100, `Pick ${name}.`, from, view, "list", number],
+    [700, "Hit return.", from, view, "enter", number],
+    [3400, done, number, String(number), "none", number],
+  );
+  open(1, "Browsing", 1, "mess", "Browsing: ChatGPT and Safari, side by side on workspace 1.");
+  open(2, "Thesis", 1, "1", "Thesis: notes, Claude Code and the dev server on workspace 2.");
+  open(3, "Vibe coding", 2, "2", "Vibe coding: agent, live preview and tests on workspace 3.");
+  for (const [number, name] of [[1, "Browsing"], [2, "Thesis"], [3, "Vibe coding"]]) {
+    steps.push([1500, `Everything stays put. Switch any time: ${name}.`, number, String(number), "none", number]);
+  }
+
   let step = 0, timer = 0;
-  const show = () => { demo.dataset.step = step; caption.textContent = steps[step][1]; };
+  const show = () => {
+    const [, text, ws, view, ui, pick] = steps[step];
+    Object.assign(demo.dataset, { ws, view, ui, pick });
+    caption.textContent = text;
+  };
   const tick = () => { show(); timer = setTimeout(() => { step = (step + 1) % steps.length; tick(); }, steps[step][0]); };
   const play = () => { button.textContent = "Pause"; tick(); };
   const pause = () => { clearTimeout(timer); timer = 0; button.textContent = "Play"; };
   button.addEventListener("click", () => (timer ? pause() : play()));
-  // ?step=N freezes one frame; reduced motion starts on the finished one.
+  // ?step=N freezes one frame; reduced motion starts on a finished one (Thesis).
   const frozen = new URLSearchParams(location.search).get("step");
   if (frozen !== null || matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    step = Math.min(Math.max(Number(frozen ?? 5) || 0, 0), steps.length - 1);
+    step = Math.min(Math.max(Number(frozen ?? 8) || 0, 0), steps.length - 1);
     show();
     pause();
   } else {
