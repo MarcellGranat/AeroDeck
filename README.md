@@ -183,3 +183,7 @@ Variables: `$AERODECK_NAME`, `$AERODECK_WORKSPACE`, `$AERODECK_DIR`, `$AERODECK_
 New windows are created with `open -na Ghostty --args --working-directory=…`, which starts a
 separate Ghostty process per window (that's the only way on macOS to set the folder and command
 for a new window). AeroDeck then finds the new window by id and moves it to the target workspace.
+
+## License
+
+[MIT](LICENSE)
