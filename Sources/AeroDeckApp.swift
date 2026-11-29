@@ -126,6 +126,7 @@ struct MenuBarContent: View {
             .keyboardShortcut(",")
         }
         Divider()
+        Text("AeroDeck \(appVersion)")
         Button("Quit AeroDeck") { NSApp.terminate(nil) }
             .keyboardShortcut("q")
     }

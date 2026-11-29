@@ -2,6 +2,9 @@ import AppKit
 import ApplicationServices
 import SwiftUI
 
+/// From Resources/Info.plist, the only place the number is written.
+let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
+
 struct SettingsView: View {
     var body: some View {
         TabView {
@@ -60,6 +63,10 @@ private struct GeneralSettings: View {
             } footer: {
                 Text("Each workspace is a .sh file in this folder. Point it at your dotfiles to keep them in git.")
                     .font(.caption).foregroundStyle(.secondary)
+            }
+
+            Section {
+                LabeledContent("Version", value: appVersion)
             }
         }
         .formStyle(.grouped)
