@@ -98,6 +98,10 @@ Each workspace is **Fixed** (default) or **Template**, set with *Type* in the ed
 
 Open rows have an `✕` button that does the same as `⌘W`.
 
+The launcher lists what is open first, in AeroSpace workspace order, then the fixed
+workspaces that are closed, and the templates waiting to be opened last. While you
+search, the closest name or workspace match comes first.
+
 ## Archiving
 
 Archive a workspace with the box button in the editor, or by right-clicking it in the sidebar

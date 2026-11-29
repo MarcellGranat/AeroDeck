@@ -76,15 +76,16 @@ final class LauncherController: NSObject, NSWindowDelegate {
                 || $0.directory.localizedCaseInsensitiveContains(q)
                 || model.openNumbers($0).contains { titleMatches($0, q) }
         }
-        // Exact AeroSpace workspace match ("T") first, then name prefix matches.
-        return matches.sorted { a, b in
-            func rank(_ w: Workspace) -> Int {
-                if w.aerospaceWorkspace.caseInsensitiveCompare(q) == .orderedSame { return 0 }
-                if w.name.lowercased().hasPrefix(q.lowercased()) { return 1 }
-                return 2
-            }
-            return rank(a) < rank(b)
-        }
+        return matches
+    }
+
+    /// While searching: exact AeroSpace workspace match ("T") first, then name prefix matches.
+    private func searchRank(_ w: Workspace) -> Int {
+        let q = state.query.trimmed
+        if q.isEmpty { return 0 }
+        if w.aerospaceWorkspace.caseInsensitiveCompare(q) == .orderedSame { return 0 }
+        if w.name.lowercased().hasPrefix(q.lowercased()) { return 1 }
+        return 2
     }
 
     private func titleMatches(_ number: String, _ q: String) -> Bool {
@@ -99,8 +100,23 @@ final class LauncherController: NSObject, NSWindowDelegate {
         return items.filter { item in item.instance.map { titleMatches($0, q) } ?? false }
     }
 
+    /// What is open comes first, in AeroSpace order; templates waiting to be opened come last.
     func items() -> [LauncherItem] {
-        matches().flatMap { ws in narrowed(rows(for: ws), for: ws) }
+        func group(_ item: LauncherItem) -> Int {
+            if item.instance != nil { return 0 }
+            return item.ws.isTemplate ? 2 : 1
+        }
+        let all = matches().flatMap { ws in narrowed(rows(for: ws), for: ws) }
+        return all.enumerated().sorted { a, b in
+            let (x, y) = (a.element, b.element)
+            let (rx, ry) = (searchRank(x.ws), searchRank(y.ws))
+            if rx != ry { return rx < ry }
+            if group(x) != group(y) { return group(x) < group(y) }
+            if let m = x.instance, let n = y.instance, m != n {
+                return m.localizedStandardCompare(n) == .orderedAscending   // "2" before "10"
+            }
+            return a.offset < b.offset
+        }.map(\.element)
     }
 
     private func rows(for ws: Workspace) -> [LauncherItem] {
