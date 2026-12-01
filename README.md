@@ -158,6 +158,9 @@ When a workspace launches and its AeroSpace workspace already has windows, AeroD
 Tick “Remember” or set it per workspace (`# aerodeck:existing = ask|close|move|leave`,
 `# aerodeck:move_to = 9`).
 
+A new Obsidian window (`⌃⌥O`, `ad_open Obsidian`) is a second window of the vault you used last.
+It needs **Settings → General → Advanced → Command line interface** turned on in Obsidian.
+
 `ad_open` needs Accessibility permission (Settings → Integrations → Permissions) to open new windows
 in apps like ChatGPT or Claude. Ad-hoc builds change signature, so re-toggle it after rebuilding.
 

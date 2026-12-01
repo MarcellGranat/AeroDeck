@@ -141,8 +141,24 @@ enum Library {
     # Ask a running app for a NEW window without touching its existing ones.
     # Browsers via AppleScript; everything else by pressing its "New Window"
     # menu item (needs Accessibility), falling back to ⌘N.
+    # Obsidian has no menu item to press (and ⌘N makes a note): ask its own CLI
+    # for a window of the active vault. It opens here without switching workspace.
+    ad__obsidian_window() {
+      local cli out
+      for cli in {"",$HOME}/Applications/Obsidian.app/Contents/MacOS/obsidian-cli; do
+        [ -x "$cli" ] && break
+      done
+      out="$("$cli" command id=workspace:new-window 2>&1)"
+      case "$out" in
+        *Executed:*) return 0 ;;
+        *) ad_log "couldn't open an Obsidian window (turn on Settings → General → Advanced → Command line interface in Obsidian): $out" >&2
+           return 1 ;;
+      esac
+    }
+
     ad__new_window() { # <bundle-id>
       case "$1" in
+        "$AD_OBSIDIAN_BUNDLE") ad__obsidian_window; return ;;
         com.apple.Safari|com.apple.SafariTechnologyPreview)
           osascript -e "tell application id \"$1\" to make new document" >/dev/null 2>&1 && return 0 ;;
         com.google.Chrome|com.brave.Browser|com.microsoft.edgemac|company.thebrowser.Browser|org.chromium.Chromium|com.vivaldi.Vivaldi)
