@@ -19,8 +19,10 @@ final class AppModel: ObservableObject {
     @Published private(set) var aerospaceWorkspaces: [String] = []
     @Published private(set) var aerospaceStatus: String?   // nil = OK, else error text
     @Published private(set) var hotkeyConflicts: [String] = []
-    /// Herdr agent state of each open workspace that has a herdr workspace.
-    @Published var agentBadges: [AgentBadge] = []
+    /// AeroSpace workspaces as shown in the menu bar. Empty = just the icon.
+    @Published var marks: [WorkspaceMark] = []
+    /// Herdr agent state by workspace id.
+    var agentStates: [String: AgentState] = [:]
     /// Where each workspace is currently open.
     @Published var opened = OpenRegistry() {
         didSet { UserDefaults.standard.set(opened.map, forKey: "openedOn") }

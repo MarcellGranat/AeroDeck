@@ -24,10 +24,10 @@ struct AeroDeckApp: App {
                 .environmentObject(model)
                 .environmentObject(model.store)
         } label: {
-            if model.agentBadges.isEmpty {
+            if model.marks.isEmpty {
                 Image(systemName: "rectangle.3.group")
             } else {
-                Image(nsImage: AgentStatus.image(model.agentBadges))
+                Image(nsImage: WorkspaceMark.image(model.marks))
             }
         }
         .menuBarExtraStyle(.menu)
@@ -107,9 +107,10 @@ struct MenuBarContent: View {
     @EnvironmentObject private var store: WorkspaceStore
 
     var body: some View {
-        if !model.agentBadges.isEmpty {
-            ForEach(model.agentBadges, id: \.number) { b in
-                Text("[\(b.number)] \(b.name): \(b.state.rawValue)")
+        let linked = model.marks.filter { $0.state != nil }
+        if !linked.isEmpty {
+            ForEach(linked, id: \.number) { m in
+                Text("[\(m.number)] \(m.name ?? ""): \(m.state?.rawValue ?? "")")
             }
             Divider()
         }

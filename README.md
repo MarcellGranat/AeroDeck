@@ -142,9 +142,10 @@ each of its terminals, tiled. They are attached with `herdr terminal attach`, so
 and nothing from other workspaces. Panes created later in herdr get a window at the next launch.
 Needs `jq`.
 
-While such workspaces are open, AeroDeck's menu bar icon becomes their AeroSpace numbers, coloured
-by herdr's agent status: red blocked, yellow working, green done, grey idle or unknown
-(**Settings → General**).
+AeroDeck's menu bar item lists the AeroSpace workspaces in use, with the focused one outlined (in
+place of its icon; turn off in **Settings → General**). Herdr-linked ones are coloured by agent
+status: red blocked, yellow working, green done, grey idle or unknown. You can then hide AeroSpace's
+own menu bar item.
 
 - A new terminal from AeroDeck (`⌃⌥↩`, `⌘↩` in the launcher) is a new tab in that herdr workspace.
 - Closing one of these windows ends its pane. It stays if an agent runs there or it is the last pane.
