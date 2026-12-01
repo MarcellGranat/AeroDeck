@@ -154,6 +154,8 @@ Fill in **Herdr workspace** in the editor, and **on** for a saved machine (`herd
 
 Launching opens one Ghostty window per terminal of that herdr workspace, tiled. Needs `jq`.
 
+![A demo project opened as tiled windows: a coding agent, a dev server and its Obsidian vault](docs/screenshots/compass.jpg)
+
 | You | In herdr |
 |---|---|
 | Open a new terminal from AeroDeck (`⌃⌥↩`, `⌘↩` in the launcher) | A new tab, shown in a new window |

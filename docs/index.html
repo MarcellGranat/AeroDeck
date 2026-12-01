@@ -162,8 +162,12 @@
   .red { background:#ff453a; } .yellow { background:#ffd60a; } .cyan { background:#32d4f5; } .gray { background:#98989d; }
   .legend { display:flex; flex-wrap:wrap; gap:8px 18px; margin:0 0 18px; padding:0; list-style:none; font-size:.92rem; color:var(--muted); }
   .legend i { display:inline-block; width:11px; height:11px; border-radius:3px; margin-right:6px; }
-  .scroll { overflow-x:auto; }
+  .scroll { overflow-x:auto; margin-bottom:40px; }
   .menubar-key { margin-top:16px; }
+  .shots figure { margin-bottom:22px; }
+  .shots img { display:block; width:100%; height:auto; border-radius:12px; box-shadow:0 22px 40px -26px rgba(20,24,28,.5); }
+  .bars { display:flex; flex-wrap:wrap; justify-content:center; gap:14px; margin-bottom:22px; }
+  .bars img { width:182px; height:26px; border-radius:7px; }
 
   /* Animated herdr demo: data-scene (what is on screen), data-ui (launcher), data-agent (Compass colour). */
   .hd { margin-bottom:0; }
@@ -367,6 +371,14 @@ ad_ghostty "$AERODECK_DIR" "npm run dev"</code></pre>
     <tr><td>Close a window</td><td>Its pane closes, and whatever runs there ends. A pane with an agent, or the last one, keeps running.</td></tr>
     <tr><td>Close the workspace</td><td>Everything keeps running. Tick the box to close the herdr workspace too.</td></tr>
   </table></div>
+  <h3>On a real Mac</h3>
+  <p>Screenshots of a demo project with made-up content.</p>
+  <div class="shots">
+    <figure><img src="screenshots/herdr.jpg" width="1760" height="1097" loading="lazy" alt="A herdr window with a sidebar listing compass, thesis, api-server and website, showing the two panes of compass"><figcaption>Before: Compass is one of several projects inside herdr.</figcaption></figure>
+    <figure><img src="screenshots/compass.jpg" width="1760" height="1138" loading="lazy" alt="Three tiled windows: a coding agent, a dev server and the Obsidian vault, with workspace 6 yellow in the menu bar"><figcaption>Opened with AeroDeck: its terminals and vault as tiled windows.</figcaption></figure>
+    <div class="bars"><img src="screenshots/menubar-working.png" alt="Menu bar with workspace 6 yellow: working"><img src="screenshots/menubar-blocked.png" alt="Menu bar with workspace 6 red: blocked"><img src="screenshots/menubar-done.png" alt="Menu bar with workspace 6 cyan: done"></div>
+    <figure><img src="screenshots/editor.jpg" width="959" height="631" loading="lazy" alt="AeroDeck's editor with the Obsidian vault and herdr workspace fields filled in"><figcaption>The editor: pick the vault and the herdr workspace.</figcaption></figure>
+  </div>
   </section>
 
   <section id="tutorials">
