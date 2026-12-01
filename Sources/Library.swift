@@ -141,14 +141,25 @@ enum Library {
     # Ask a running app for a NEW window without touching its existing ones.
     # Browsers via AppleScript; everything else by pressing its "New Window"
     # menu item (needs Accessibility), falling back to ⌘N.
+    # True if a window of this vault is open. Titles: "<note> - <vault> - Obsidian 1.2.3".
+    ad__vault_open() { # <vault>
+      aero list-windows --all --format '%{app-bundle-id}|%{window-title}' 2>/dev/null \
+        | V="$1 - Obsidian " B="$AD_OBSIDIAN_BUNDLE" awk '
+            index($0, ENVIRON["B"] "|") == 1 {
+              t = substr($0, length(ENVIRON["B"]) + 2)
+              if (index(t, ENVIRON["V"]) == 1 || index(t, " - " ENVIRON["V"])) found = 1
+            }
+            END { exit !found }'
+    }
+
     # Obsidian has no menu item to press (and ⌘N makes a note): ask its own CLI
-    # for a window of the active vault. It opens here without switching workspace.
+    # for a window of the workspace's vault, else the active one. It opens here without switching workspace.
     ad__obsidian_window() {
       local cli out
       for cli in {"",$HOME}/Applications/Obsidian.app/Contents/MacOS/obsidian-cli; do
         [ -x "$cli" ] && break
       done
-      out="$("$cli" command id=workspace:new-window 2>&1)"
+      out="$("$cli" ${AERODECK_VAULT:+"vault=$AERODECK_VAULT"} command id=workspace:new-window 2>&1)"
       case "$out" in
         *Executed:*) return 0 ;;
         *) ad_log "couldn't open an Obsidian window (turn on Settings → General → Advanced → Command line interface in Obsidian): $out" >&2
@@ -208,6 +219,12 @@ enum Library {
       shift
       if [ "$bundle" = "$AD_GHOSTTY_BUNDLE" ]; then
         ad_ghostty "${1:-}" "${2:-}"
+        return
+      fi
+      # The workspace's vault isn't open anywhere: open the vault itself.
+      if [ "$bundle" = "$AD_OBSIDIAN_BUNDLE" ] && [ $# -eq 0 ] && [ -n "${AERODECK_VAULT:-}" ] \
+        && ! ad__vault_open "$AERODECK_VAULT"; then
+        ad_obsidian "$AERODECK_VAULT"
         return
       fi
       before="$(ad__ids "$bundle")"

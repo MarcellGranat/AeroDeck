@@ -93,6 +93,8 @@ fi
 # aerodeck:dir = ~/projects/fx-model
 # aerodeck:hotkey = ctrl+opt+f
 # aerodeck:ghostty = false          # true = also open a plain Ghostty window on launch
+# aerodeck:vault = Thesis           # Obsidian vault: new Obsidian windows there show it
+# aerodeck:obsidian = false         # true = open the vault on launch (then no ad_obsidian line for it)
 # aerodeck:icon = chart.bar         # any SF Symbol name
 # aerodeck:existing = ask           # ask | close | move | leave
 # aerodeck:move_to = 9              # only for existing = move; empty = first empty

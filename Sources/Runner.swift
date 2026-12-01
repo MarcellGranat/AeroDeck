@@ -71,6 +71,7 @@ final class Runner: ObservableObject {
         script += "ad_log \"launching $AERODECK_NAME → workspace ${AERODECK_WORKSPACE:-(current)}\"\n"
         script += "ad_focus\n"
         if ws.openGhostty { script += "ad_ghostty &\n" }
+        if ws.openVault && !ws.vault.trimmed.isEmpty { script += "ad_obsidian \"$AERODECK_VAULT\" &\n" }
         script += "source \"$AERODECK_FILE\"\n"
         script += "wait\n"
         run(key: ws.id, title: "Launch", script: script, env: Env.forWorkspace(ws),

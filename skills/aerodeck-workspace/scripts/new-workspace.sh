@@ -107,13 +107,16 @@ EOF
 )
 fi
 
+vault_header=""
+if [ "$type" = obsidian ]; then vault_header=$'\n'"# aerodeck:vault = $vault"; fi
+
 content=$(cat <<EOF
 #!/usr/bin/env bash
 # aerodeck:name = $name
 # aerodeck:workspace = $slot
 # aerodeck:dir = $tilde_dir
 # aerodeck:hotkey = $hotkey
-# aerodeck:ghostty = false
+# aerodeck:ghostty = false$vault_header
 # aerodeck:icon = $icon
 # aerodeck:existing = $existing
 

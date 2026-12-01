@@ -158,8 +158,10 @@ When a workspace launches and its AeroSpace workspace already has windows, AeroD
 Tick “Remember” or set it per workspace (`# aerodeck:existing = ask|close|move|leave`,
 `# aerodeck:move_to = 9`).
 
-A new Obsidian window (`⌃⌥O`, `ad_open Obsidian`) is a second window of the vault you used last.
-It needs **Settings → General → Advanced → Command line interface** turned on in Obsidian.
+Set **Obsidian vault** in the editor (`# aerodeck:vault = Thesis`) to give a workspace its vault, and
+tick **Open it on launch** (`# aerodeck:obsidian = true`) to open it with the workspace. A new Obsidian
+window (`⌃⌥O`, `⌘O` in the launcher, `ad_open Obsidian`) then shows that vault; without one it shows
+the vault you used last, on an empty tab. It needs **Settings → General → Advanced → Command line interface** turned on in Obsidian.
 
 `ad_open` needs Accessibility permission (Settings → Integrations → Permissions) to open new windows
 in apps like ChatGPT or Claude. Ad-hoc builds change signature, so re-toggle it after rebuilding.
@@ -193,7 +195,7 @@ Helpers (from `~/Library/Application Support/AeroDeck/lib.sh`, regenerated on la
 - `ad_move_all <bundle-id>`, `ad_move_title <bundle-id> <text>`
 - `ad_layout …`, `ad_focus [ws]`, `aero …`, `ad_url <url>`, `ad_log <msg>`
 
-Variables: `$AERODECK_NAME`, `$AERODECK_WORKSPACE`, `$AERODECK_DIR`, `$AERODECK_FILE`.
+Variables: `$AERODECK_NAME`, `$AERODECK_WORKSPACE`, `$AERODECK_DIR`, `$AERODECK_FILE`, `$AERODECK_VAULT`.
 
 ### Note on Ghostty
 New windows are created with `open -na Ghostty --args --working-directory=…`, which starts a

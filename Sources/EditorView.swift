@@ -176,6 +176,32 @@ struct EditorView: View {
                     .toggleStyle(.checkbox)
             }
             GridRow {
+                label("Obsidian vault")
+                HStack(spacing: 6) {
+                    TextField("none", text: $draft.vault)
+                        .textFieldStyle(.roundedBorder)
+                        .frame(width: 180)
+                        .help("New Obsidian windows on this workspace show this vault")
+                    if !vaultNames.isEmpty {
+                        Menu {
+                            Button("None") { draft.vault = "" }
+                            Divider()
+                            ForEach(vaultNames, id: \.self) { name in
+                                Button(name) { draft.vault = name }
+                            }
+                        } label: { Image(systemName: "chevron.down") }
+                        .menuStyle(.borderlessButton)
+                        .menuIndicator(.hidden)
+                        .fixedSize()
+                        .help("Pick one of Obsidian's vaults")
+                    }
+                    Toggle("Open it on launch", isOn: $draft.openVault)
+                        .toggleStyle(.checkbox)
+                        .disabled(draft.vault.trimmed.isEmpty)
+                    Spacer()
+                }
+            }
+            GridRow {
                 label("If it has windows")
                 HStack(spacing: 8) {
                     Picker("", selection: $draft.existing) {
@@ -198,6 +224,19 @@ struct EditorView: View {
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 14)
+    }
+
+    /// Vaults Obsidian knows about, from its own list.
+    private var vaultNames: [String] {
+        struct Config: Decodable {
+            struct Vault: Decodable { let path: String }
+            let vaults: [String: Vault]
+        }
+        let url = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("obsidian/obsidian.json")
+        guard let data = try? Data(contentsOf: url),
+              let config = try? JSONDecoder().decode(Config.self, from: data) else { return [] }
+        return config.vaults.values.map { URL(fileURLWithPath: $0.path).lastPathComponent }.sorted()
     }
 
     private func label(_ s: String) -> some View {

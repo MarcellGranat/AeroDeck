@@ -8,6 +8,8 @@ import Foundation
 ///     # aerodeck:dir = ~/projects/thesis
 ///     # aerodeck:hotkey = ctrl+opt+t
 ///     # aerodeck:ghostty = true
+///     # aerodeck:vault = Thesis
+///     # aerodeck:obsidian = true
 ///     # aerodeck:icon = book
 ///
 ///     ad_obsidian "Thesis"
@@ -31,6 +33,10 @@ struct Workspace: Identifiable, Hashable {
     var isTemplate: Bool = false
     /// Kept, but left out of the launcher.
     var isArchived: Bool = false
+    /// Obsidian vault of this workspace: new Obsidian windows show it. Empty = none.
+    var vault: String = ""
+    /// Open the vault on launch.
+    var openVault: Bool = false
 
     var id: String { fileURL.path }
     var expandedDirectory: String { directory.expandingTilde }
@@ -83,7 +89,9 @@ struct Workspace: Identifiable, Hashable {
             existing: ExistingPolicy(rawValue: (meta["existing"] ?? "").lowercased())?.rawValue ?? "ask",
             moveTo: meta["move_to"] ?? "",
             isTemplate: ["true", "yes", "1", "on"].contains((meta["template"] ?? "").lowercased()),
-            isArchived: ["true", "yes", "1", "on"].contains((meta["archived"] ?? "").lowercased())
+            isArchived: ["true", "yes", "1", "on"].contains((meta["archived"] ?? "").lowercased()),
+            vault: meta["vault"] ?? "",
+            openVault: ["true", "yes", "1", "on"].contains((meta["obsidian"] ?? "").lowercased())
         )
     }
 
@@ -95,6 +103,10 @@ struct Workspace: Identifiable, Hashable {
         out += "\(Self.headerPrefix)dir = \(clean(directory))\n"
         out += "\(Self.headerPrefix)hotkey = \(clean(hotkey))\n"
         out += "\(Self.headerPrefix)ghostty = \(openGhostty ? "true" : "false")\n"
+        if !vault.trimmed.isEmpty {
+            out += "\(Self.headerPrefix)vault = \(clean(vault))\n"
+            out += "\(Self.headerPrefix)obsidian = \(openVault ? "true" : "false")\n"
+        }
         out += "\(Self.headerPrefix)icon = \(clean(icon))\n"
         out += "\(Self.headerPrefix)existing = \(clean(existing))\n"
         if !moveTo.trimmed.isEmpty { out += "\(Self.headerPrefix)move_to = \(clean(moveTo))\n" }
@@ -118,7 +130,7 @@ struct Workspace: Identifiable, Hashable {
     #   ad_link <url>                open a deep link (claude://…), bring its window here
     #   ad_move_all <app>            move every window of an app here
     #   aero <args>                  the aerospace CLI
-    # Variables: $AERODECK_NAME $AERODECK_WORKSPACE $AERODECK_DIR
+    # Variables: $AERODECK_NAME $AERODECK_WORKSPACE $AERODECK_DIR $AERODECK_VAULT
     """
 
     static func template(name: String, url: URL) -> Workspace {
