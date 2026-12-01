@@ -77,7 +77,7 @@ Install it from Settings for Claude Code (`~/.claude/skills`) or for Codex and o
 
 | | |
 |---|---|
-| `⌃⌥Space` (anywhere) | Launcher: `↩` open (see below), `⌥↩` reopen in place, `⌘↩`/`⌘S`/`⌘O` new Ghostty/Safari/Obsidian window there, `⌘E` edit |
+| `⌃⌥Space` (anywhere) | Launcher, starting on the current workspace: `↩` open (see below), `⌥↩` reopen in place, `⌘↩`/`⌘S`/`⌘O` new Ghostty/Safari/Obsidian window there, `⌘E` edit |
 | `⌃⌥↩` / `⌃⌥B` / `⌃⌥O` (anywhere) | New Ghostty / Safari / Obsidian window on the focused AeroSpace workspace |
 | Per-workspace shortcut | Launch that workspace from anywhere |
 | `⌃⌥W` (anywhere) | Close windows: pick windows on the focused workspace (Tab = all workspaces); `↩` close, `⌘↩` quit their apps |
@@ -141,6 +141,10 @@ Give a workspace a **Herdr workspace** in the editor (`# aerodeck:herdr = thesis
 each of its terminals, tiled. They are attached with `herdr terminal attach`, so there is no sidebar
 and nothing from other workspaces. Panes created later in herdr get a window at the next launch.
 Needs `jq`.
+
+While such workspaces are open, AeroDeck's menu bar icon becomes their AeroSpace numbers, coloured
+by herdr's agent status: red blocked, yellow working, green done, grey idle or unknown
+(**Settings → General**).
 
 - A new terminal from AeroDeck (`⌃⌥↩`, `⌘↩` in the launcher) is a new tab in that herdr workspace.
 - Closing one of these windows ends its pane. It stays if an agent runs there or it is the last pane.

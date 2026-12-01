@@ -25,6 +25,7 @@ private struct GeneralSettings: View {
     @AppStorage(Prefs.Key.showMenuBar) private var showMenuBar = Prefs.Default.showMenuBar
     @AppStorage(Prefs.Key.workspacesFolder) private var folder = Prefs.Default.workspacesFolder
     @AppStorage(Prefs.Key.compactWorkspaces) private var compact = Prefs.Default.compactWorkspaces
+    @AppStorage(Prefs.Key.agentStatus) private var agentStatus = Prefs.Default.agentStatus
     @AppStorage(Prefs.Key.focusBorder) private var focusBorder = Prefs.Default.focusBorder
     @AppStorage(Prefs.Key.focusBorderColor) private var borderColor = Prefs.Default.focusBorderColor
     @AppStorage(Prefs.Key.focusBorderWidth) private var borderWidth = Prefs.Default.focusBorderWidth
@@ -44,6 +45,9 @@ private struct GeneralSettings: View {
             Toggle("Show in menu bar", isOn: $showMenuBar)
                 .disabled(!showDockIcon && showMenuBar)
                 .help("Keep at least one of Dock or menu bar so you can reach the app")
+            Toggle("Show herdr agent status in menu bar", isOn: $agentStatus)
+                .disabled(!showMenuBar)
+                .help("Open workspaces with a herdr workspace: red blocked, yellow working, green done, grey idle")
 
             Section {
                 Toggle("Close gaps between workspaces", isOn: $compact)

@@ -19,6 +19,8 @@ final class AppModel: ObservableObject {
     @Published private(set) var aerospaceWorkspaces: [String] = []
     @Published private(set) var aerospaceStatus: String?   // nil = OK, else error text
     @Published private(set) var hotkeyConflicts: [String] = []
+    /// Herdr agent state of each open workspace that has a herdr workspace.
+    @Published var agentBadges: [AgentBadge] = []
     /// Where each workspace is currently open.
     @Published var opened = OpenRegistry() {
         didSet { UserDefaults.standard.set(opened.map, forKey: "openedOn") }
@@ -83,6 +85,7 @@ final class AppModel: ObservableObject {
 
         refreshStatus()
         watchForEmptyWorkspaces()
+        watchAgents()
 
         // Shutting down closes every window: that must not end herdr panes.
         NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.willPowerOffNotification)
@@ -378,37 +381,38 @@ final class AppModel: ObservableObject {
     }
 
     func refreshStatus() {
-        Task { @MainActor [weak self] in
-            let (code, focused) = await Shell.aerospace(["list-workspaces", "--focused"])
-            guard let self else { return }
-            if code != 0 {
-                self.aerospaceStatus = focused.trimmed.isEmpty
-                    ? "Couldn't run aerospace at \(Env.aerospacePath)"
-                    : focused.trimmed
-                self.focusedWorkspace = nil
-                self.windowCounts = [:]
-                self.terminalTitles = [:]
-                return
-            }
-            self.aerospaceStatus = nil
-            self.focusedWorkspace = focused.trimmed
-            let (listed, wins) = await Shell.aerospace(["list-windows", "--all", "--format", "%{workspace}|%{app-bundle-id}|%{window-title}"])
-            var counts: [String: Int] = [:]
-            var titles: [String: [String]] = [:]
-            for line in wins.split(separator: "\n") {
-                let p = line.split(separator: "|", maxSplits: 2, omittingEmptySubsequences: false).map(String.init)
-                let number = p[0].trimmed
-                counts[number, default: 0] += 1
-                if p.count == 3, p[1] == Self.ghosttyBundleID, !p[2].trimmed.isEmpty {
-                    titles[number, default: []].append(p[2].trimmed)
-                }
-            }
-            self.windowCounts = counts
-            self.terminalTitles = titles
-            // Closed by hand: stop counting it as open.
-            if listed == 0, !self.isLaunching { self.opened.keep { counts[$0] != nil } }
-            let (_, all) = await Shell.aerospace(["list-workspaces", "--all"])
-            self.aerospaceWorkspaces = all.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+        Task { @MainActor [weak self] in await self?.updateStatus() }
+    }
+
+    func updateStatus() async {
+        let (code, focused) = await Shell.aerospace(["list-workspaces", "--focused"])
+        if code != 0 {
+            self.aerospaceStatus = focused.trimmed.isEmpty
+                ? "Couldn't run aerospace at \(Env.aerospacePath)"
+                : focused.trimmed
+            self.focusedWorkspace = nil
+            self.windowCounts = [:]
+            self.terminalTitles = [:]
+            return
         }
+        self.aerospaceStatus = nil
+        self.focusedWorkspace = focused.trimmed
+        let (listed, wins) = await Shell.aerospace(["list-windows", "--all", "--format", "%{workspace}|%{app-bundle-id}|%{window-title}"])
+        var counts: [String: Int] = [:]
+        var titles: [String: [String]] = [:]
+        for line in wins.split(separator: "\n") {
+            let p = line.split(separator: "|", maxSplits: 2, omittingEmptySubsequences: false).map(String.init)
+            let number = p[0].trimmed
+            counts[number, default: 0] += 1
+            if p.count == 3, p[1] == Self.ghosttyBundleID, !p[2].trimmed.isEmpty {
+                titles[number, default: []].append(p[2].trimmed)
+            }
+        }
+        self.windowCounts = counts
+        self.terminalTitles = titles
+        // Closed by hand: stop counting it as open.
+        if listed == 0, !self.isLaunching { self.opened.keep { counts[$0] != nil } }
+        let (_, all) = await Shell.aerospace(["list-workspaces", "--all"])
+        self.aerospaceWorkspaces = all.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
     }
 }

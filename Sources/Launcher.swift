@@ -46,7 +46,11 @@ final class LauncherController: NSObject, NSWindowDelegate {
         state.query = ""
         state.index = 0
         state.showToken += 1
-        model.refreshStatus()
+        Task { @MainActor [weak self] in
+            await self?.model.updateStatus()
+            guard let self, self.state.index == 0, self.state.query.isEmpty else { return }
+            self.selectCurrent()
+        }
 
         let mouse = NSEvent.mouseLocation
         let screen = NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main
@@ -57,6 +61,11 @@ final class LauncherController: NSObject, NSWindowDelegate {
         shownAt = Date()
         p.makeKeyAndOrderFront(nil)
         installMonitor()
+    }
+
+    /// The row of the AeroSpace workspace you are on, else the first.
+    func selectCurrent() {
+        state.index = items().firstIndex { $0.instance != nil && $0.instance == model.focusedWorkspace } ?? 0
     }
 
     func hide() {
@@ -330,7 +339,9 @@ struct LauncherView: View {
         .onChange(of: state.showToken) { _ in
             DispatchQueue.main.async { focused = true }
         }
-        .onChange(of: state.query) { _ in state.index = 0 }
+        .onChange(of: state.query) { q in
+            if q.isEmpty { controller.selectCurrent() } else { state.index = 0 }
+        }
         .onReceive(store.$workspaces) { list in
             if list != state.workspaces { state.workspaces = list }
         }
