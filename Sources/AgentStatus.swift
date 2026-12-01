@@ -11,6 +11,16 @@ private struct HerdrWorkspaces: Decodable {
 
 enum AgentStatus {
     static let interval: UInt64 = 4_000_000_000
+    /// Remote machines are asked over SSH: much less often, and less still when slow.
+    static let remoteInterval: TimeInterval = 30
+    static let maximumPause: TimeInterval = 300
+    static let slowFactor: Double = 10
+
+    /// How long to leave a remote machine alone after a request that took `took` seconds.
+    static func pause(after took: TimeInterval, answered: Bool) -> TimeInterval {
+        let base = answered ? remoteInterval : remoteInterval * 4
+        return min(max(base, took * slowFactor), maximumPause)
+    }
     static let timeout = "30"   // seconds; a remote machine can take well over 10
 
     /// Workspace name (without any "[n] " prefix) -> state, nil if herdr didn't answer.
@@ -75,11 +85,20 @@ extension AppModel {
         guard showsMarks else { return }
         let linked = store.workspaces.filter { !$0.herdr.trimmed.isEmpty && !opened.numbers(of: $0.id).isEmpty }
         for machine in Set(linked.map { $0.herdrMachine.trimmed }) where !askingMachines.contains(machine) {
+            // A workspace not asked about yet doesn't wait for the pause to end.
+            let fresh = linked.contains { $0.herdrMachine.trimmed == machine && agentStates[$0.id] == nil }
+            if let due = machineDue[machine], due > Date(), !(fresh && machineAnswers.contains(machine)) { continue }
             askingMachines.insert(machine)
             Task { @MainActor [weak self] in
+                let started = Date()
                 let states = await AgentStatus.fetch(machine: machine)
                 guard let self else { return }
                 self.askingMachines.remove(machine)
+                if !machine.isEmpty {
+                    let pause = AgentStatus.pause(after: Date().timeIntervalSince(started), answered: states != nil)
+                    self.machineDue[machine] = Date().addingTimeInterval(pause)
+                }
+                if states == nil { self.machineAnswers.remove(machine) } else { self.machineAnswers.insert(machine) }
                 guard let states else { return }
                 for ws in linked where ws.herdrMachine.trimmed == machine {
                     self.agentStates[ws.id] = states[ws.herdr.trimmed] ?? .unknown

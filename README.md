@@ -144,7 +144,8 @@ Needs `jq`.
 
 AeroDeck's menu bar item lists the AeroSpace workspaces in use, with the focused one outlined (in
 place of its icon; turn off in **Settings → General**). Herdr-linked ones are coloured by agent
-status: red blocked, yellow working, cyan done, grey idle or unknown. Don't remove AeroSpace's
+status: red blocked, yellow working, cyan done, grey idle or unknown. This Mac is checked every
+4 seconds, remote machines every 30 or less often when they are slow. Don't remove AeroSpace's
 own menu bar item to avoid the duplicate: AeroSpace quits when its icon is removed.
 
 - A new terminal from AeroDeck (`⌃⌥↩`, `⌘↩` in the launcher) is a new tab in that herdr workspace.
