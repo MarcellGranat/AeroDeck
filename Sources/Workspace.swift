@@ -10,6 +10,8 @@ import Foundation
 ///     # aerodeck:ghostty = true
 ///     # aerodeck:vault = Thesis
 ///     # aerodeck:obsidian = true
+///     # aerodeck:herdr = thesis
+///     # aerodeck:herdr_machine = m1
 ///     # aerodeck:icon = book
 ///
 ///     ad_obsidian "Thesis"
@@ -37,6 +39,10 @@ struct Workspace: Identifiable, Hashable {
     var vault: String = ""
     /// Open the vault on launch.
     var openVault: Bool = false
+    /// Herdr workspace whose terminals open on launch, one window each. Empty = none.
+    var herdr: String = ""
+    /// Saved herdr machine it lives on. Empty = this Mac.
+    var herdrMachine: String = ""
 
     var id: String { fileURL.path }
     var expandedDirectory: String { directory.expandingTilde }
@@ -91,7 +97,9 @@ struct Workspace: Identifiable, Hashable {
             isTemplate: ["true", "yes", "1", "on"].contains((meta["template"] ?? "").lowercased()),
             isArchived: ["true", "yes", "1", "on"].contains((meta["archived"] ?? "").lowercased()),
             vault: meta["vault"] ?? "",
-            openVault: ["true", "yes", "1", "on"].contains((meta["obsidian"] ?? "").lowercased())
+            openVault: ["true", "yes", "1", "on"].contains((meta["obsidian"] ?? "").lowercased()),
+            herdr: meta["herdr"] ?? "",
+            herdrMachine: meta["herdr_machine"] ?? ""
         )
     }
 
@@ -106,6 +114,10 @@ struct Workspace: Identifiable, Hashable {
         if !vault.trimmed.isEmpty {
             out += "\(Self.headerPrefix)vault = \(clean(vault))\n"
             out += "\(Self.headerPrefix)obsidian = \(openVault ? "true" : "false")\n"
+        }
+        if !herdr.trimmed.isEmpty {
+            out += "\(Self.headerPrefix)herdr = \(clean(herdr))\n"
+            if !herdrMachine.trimmed.isEmpty { out += "\(Self.headerPrefix)herdr_machine = \(clean(herdrMachine))\n" }
         }
         out += "\(Self.headerPrefix)icon = \(clean(icon))\n"
         out += "\(Self.headerPrefix)existing = \(clean(existing))\n"
@@ -125,6 +137,7 @@ struct Workspace: Identifiable, Hashable {
     #   ad_ghostty [dir] [command]   new Ghostty window on this workspace
     #   ad_claude [dir] [args]       Ghostty window running Claude Code
     #   ad_obsidian <vault> [file]   open an Obsidian vault here
+    #   ad_herdr <name> [machine]    a window per terminal of a herdr workspace
     #   ad_open <app> [args]         open a NEW window of an app (name or bundle id) here
     #   ad_safari [url]              new Safari tab on this workspace (new window if none here)
     #   ad_link <url>                open a deep link (claude://…), bring its window here

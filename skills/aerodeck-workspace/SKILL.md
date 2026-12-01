@@ -61,6 +61,7 @@ ad_claude [dir] [claude args]       # Ghostty running Claude Code
 ad_ghostty [dir] [command]          # new Ghostty window (command keeps shell open after)
 ad_ssh <host> <remote dir> [cmd]    # Ghostty SSH'd into host, cd'd to dir
 ad_obsidian <vault> [note]          # open an Obsidian vault here
+ad_herdr <name> [machine]           # a window per terminal of a herdr workspace
 ad_open <app> [open args]           # NEW window of an app (name or bundle id): ad_open Safari
 ad_link <url>                       # deep link, brings the app's window here: ad_link claude://claude.ai/new
 ad_safari [url]                     # new Safari tab in the Safari window on this workspace (new window if none)
@@ -95,6 +96,8 @@ fi
 # aerodeck:ghostty = false          # true = also open a plain Ghostty window on launch
 # aerodeck:vault = Thesis           # Obsidian vault: new Obsidian windows there show it
 # aerodeck:obsidian = false         # true = open the vault on launch (then no ad_obsidian line for it)
+# aerodeck:herdr = thesis           # herdr workspace: a window per terminal on launch, no sidebar
+# aerodeck:herdr_machine = m1       # saved herdr machine it lives on (omit = this Mac)
 # aerodeck:icon = chart.bar         # any SF Symbol name
 # aerodeck:existing = ask           # ask | close | move | leave
 # aerodeck:move_to = 9              # only for existing = move; empty = first empty

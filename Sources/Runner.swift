@@ -70,6 +70,8 @@ final class Runner: ObservableObject {
         var script = "source \"$AERODECK_LIB\" || exit 1\n"
         script += "ad_log \"launching $AERODECK_NAME → workspace ${AERODECK_WORKSPACE:-(current)}\"\n"
         script += "ad_focus\n"
+        // First and in the foreground: two Ghostty openers at once could claim the same window.
+        if !ws.herdr.trimmed.isEmpty { script += "ad_herdr\n" }
         if ws.openGhostty { script += "ad_ghostty &\n" }
         if ws.openVault && !ws.vault.trimmed.isEmpty { script += "ad__vault_here &\n" }
         script += "source \"$AERODECK_FILE\"\n"

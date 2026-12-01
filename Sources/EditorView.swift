@@ -202,6 +202,21 @@ struct EditorView: View {
                 }
             }
             GridRow {
+                label("Herdr workspace")
+                HStack(spacing: 6) {
+                    TextField("none", text: $draft.herdr)
+                        .textFieldStyle(.roundedBorder)
+                        .frame(width: 180)
+                        .help("On launch, open a window for each of its terminals, without the herdr sidebar")
+                    label("on")
+                    TextField("this Mac", text: $draft.herdrMachine)
+                        .textFieldStyle(.roundedBorder)
+                        .frame(width: 90)
+                        .help("Name of a saved herdr machine (herdr machine list)")
+                    Spacer()
+                }
+            }
+            GridRow {
                 label("If it has windows")
                 HStack(spacing: 8) {
                     Picker("", selection: $draft.existing) {
@@ -261,6 +276,7 @@ struct EditorView: View {
                     }
                     Section("Apps") {
                         Button("Obsidian vault") { insert(#"ad_obsidian "My Vault""#) }
+                        Button("Herdr workspace terminals") { insert(#"ad_herdr "name""#) }
                         Button("New window of an app") { insert("ad_open Safari") }
                         Button("Move all windows of an app here") { insert("ad_move_all Safari") }
                         Button("New Claude chat (native app)") { insert("ad_link claude://claude.ai/new") }

@@ -134,6 +134,14 @@ app to forward links to. With Safari (the default), a link clicked in another ap
 focused AeroSpace workspace: a new tab in its Safari window, or a new Safari window there. Other
 browsers get the link unchanged. **Stop** makes the forward app the default browser again.
 
+## Herdr workspaces
+
+Give a workspace a **Herdr workspace** in the editor (`# aerodeck:herdr = thesis`, plus
+`# aerodeck:herdr_machine = m1` for a saved machine) and launching it opens one Ghostty window for
+each of its terminals, tiled. They are attached with `herdr terminal attach`, so there is no sidebar
+and nothing from other workspaces. Closing the windows leaves the terminals running in herdr. Panes
+created later get a window at the next launch. Needs `jq`.
+
 ## Which AeroSpace workspace
 
 The **Workspace** field decides where a workspace opens:
@@ -188,6 +196,7 @@ Helpers (from `~/Library/Application Support/AeroDeck/lib.sh`, regenerated on la
 - `ad_ghostty [dir] [cmd]`: new Ghostty window, moved to this workspace
 - `ad_claude [dir] [args]`: Ghostty running `claude`
 - `ad_obsidian <vault> [file]`: open a vault, move its window here
+- `ad_herdr <name> [machine]`: a window for each terminal of a herdr workspace
 - `ad_open <app> [args]`: open a **new** window of an app (name or bundle id) on this workspace
 - `ad_bring <app>`: bring an app here, moving its existing windows if no new one opens
 - `ad_safari [url]`: new Safari tab in the Safari window on this workspace, or a new Safari window here

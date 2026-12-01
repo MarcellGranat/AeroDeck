@@ -122,6 +122,39 @@ enum Library {
       ad_ghostty "$dir" "claude $*"
     }
 
+    # One Ghostty window per terminal of a herdr workspace, tiled. Each is attached
+    # directly: no herdr sidebar, nothing from other workspaces. The terminals
+    # keep running in herdr when the windows close.
+    #   ad_herdr                      the workspace's own (# aerodeck:herdr)
+    #   ad_herdr thesis [machine]     by name, without any "[n] " prefix
+    ad_herdr() { # [name] [saved machine]
+      local name="${1:-${AERODECK_HERDR:-}}" machine="${2:-}" id ids tid target="" opened=0
+      [ $# -eq 0 ] && machine="${AERODECK_HERDR_MACHINE:-}"
+      [ -z "$name" ] && { ad_log "ad_herdr: no herdr workspace given" >&2; return 1; }
+      local herdr=(herdr)
+      if [ -n "$machine" ]; then
+        herdr+=(--machine "$machine")
+        target="$(herdr machine list --json 2>/dev/null \
+          | jq -r --arg m "$machine" 'first(.[] | select(.label == $m or .id == $m) | .target) // empty')"
+        [ -z "$target" ] && { ad_log "no saved herdr machine \"$machine\"" >&2; return 1; }
+      fi
+      id="$("${herdr[@]}" workspace list 2>/dev/null | jq -r --arg l "$name" \
+        'first(.result.workspaces[] | select((.label | sub("^\\[[0-9]+\\] "; "")) == $l) | .workspace_id) // empty')"
+      [ -z "$id" ] && { ad_log "no herdr workspace \"$name\" on ${machine:-this Mac} (is herdr running?)" >&2; return 1; }
+      ids="$("${herdr[@]}" pane list --workspace "$id" 2>/dev/null | jq -r '.result.panes[].terminal_id')"
+      for tid in $ids; do
+        case "$tid" in *[!A-Za-z0-9_-]*) continue ;; esac   # it goes into a command line
+        if [ -n "$target" ]; then
+          ad_ssh "$target" "~" "herdr terminal attach $tid"
+        else
+          ad_ghostty "${AERODECK_DIR:-$HOME}" "herdr terminal attach $tid"
+        fi && opened=$((opened + 1))
+      done
+      [ "$opened" -eq 0 ] && { ad_log "no terminals opened for herdr workspace \"$name\"" >&2; return 1; }
+      ad_log "attached $opened terminal(s) of herdr workspace \"$name\""
+      ad_layout tiles
+    }
+
     # Move every window of an app to this workspace.
     ad_move_all() { # <app name | bundle-id>
       local bundle id

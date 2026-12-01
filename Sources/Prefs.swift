@@ -159,6 +159,8 @@ enum Env {
         env["AERODECK_DIR"] = ws.directory.isEmpty ? home : ws.expandedDirectory
         env["AERODECK_FILE"] = ws.fileURL.path
         env["AERODECK_VAULT"] = ws.vault.trimmed
+        env["AERODECK_HERDR"] = ws.herdr.trimmed
+        env["AERODECK_HERDR_MACHINE"] = ws.herdrMachine.trimmed
         return env
     }
 }

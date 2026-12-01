@@ -300,6 +300,7 @@ private struct HelperReference: View {
         ("ad_ghostty [dir] [cmd]", "New Ghostty window on this workspace; optional command keeps the shell open afterwards"),
         ("ad_claude [dir] [args]", "Ghostty window running `claude` (e.g. --continue)"),
         ("ad_obsidian <vault> [file]", "Open an Obsidian vault and move its window here"),
+        ("ad_herdr <name> [machine]", "A Ghostty window for each terminal of a herdr workspace, without the sidebar"),
         ("ad_open <app> [args]", "Open a NEW window of an app (name or bundle id) on this workspace"),
         ("ad_ssh <host> <dir> [cmd]", "Ghostty window SSH'd into host, cd'd to dir, optionally running a command"),
         ("ad_is_host <name>", "True if this Mac's name contains name (e.g. ad_is_host studio)"),
