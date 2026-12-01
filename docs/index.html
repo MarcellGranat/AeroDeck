@@ -155,8 +155,7 @@
   .tile.d { --i:3; background:#6b7fd7; animation:down 6s infinite; }
   @keyframes leave { 0%, 20% { opacity:1; transform:none; } 32%, 92% { opacity:0; transform:scale(.4); } 100% { opacity:1; transform:none; } }
   @keyframes down { 0%, 45% { transform:none; } 62%, 88% { transform:translateX(calc(-100% - 26px)); } 100% { transform:none; } }
-  /* Mock-up of the menu bar. */
-  .menubar { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:6px; background:#1d2227; color:#fff; border-radius:12px; padding:9px 14px; margin-bottom:16px; font:600 13px/1 -apple-system, BlinkMacSystemFont, 'Inter', sans-serif; }
+  /* Menu bar marks and their colours. */
   .mark { display:inline-flex; align-items:center; gap:4px; height:22px; padding:0 7px; border-radius:6px; border:1.5px solid transparent; white-space:nowrap; }
   .mark.focus { border-color:#fff; }
   .red, .yellow, .cyan, .gray { color:#14181c; }
@@ -164,6 +163,46 @@
   .legend { display:flex; flex-wrap:wrap; gap:8px 18px; margin:0 0 18px; padding:0; list-style:none; font-size:.92rem; color:var(--muted); }
   .legend i { display:inline-block; width:11px; height:11px; border-radius:3px; margin-right:6px; }
   .scroll { overflow-x:auto; }
+  .menubar-key { margin-top:16px; }
+
+  /* Animated herdr demo: data-scene (what is on screen), data-ui (launcher), data-agent (Compass colour). */
+  .hd { margin-bottom:0; }
+  .hd .bar { justify-content:flex-end; background:#1d2227; color:#fff; border:0; font-weight:600; }
+  .hd .bar span { margin-left:0; color:#fff; font-size:12px; }
+  .hd .bar span:first-child { margin-left:auto; }
+  .hd .mark { height:21px; transition:background .3s, color .3s, opacity .3s; }
+  .hd .m3 { opacity:0; }
+  .hd[data-agent] .m3 { opacity:1; }
+  .hd[data-agent="none"] .m3 { opacity:0; }
+  .hd[data-agent="yellow"] .m3 { background:#ffd60a; color:#14181c; }
+  .hd[data-agent="red"] .m3 { background:#ff453a; color:#14181c; }
+  .hd[data-agent="cyan"] .m3 { background:#32d4f5; color:#14181c; }
+  .hd[data-scene="browse"] .m1, .hd[data-scene="herdr"] .m2, .hd[data-scene="compass"] .m3 { border-color:#fff; }
+  .hd[data-scene="browse"] .browse .win, .hd[data-scene="herdr"] .herdr .win, .hd[data-scene="compass"] .compass .win { opacity:1; transform:none; }
+  .hd[data-ui="keys"] .keys { opacity:1; transform:translate(-50%, 0); }
+  .hd[data-ui="list"] .mini { opacity:1; transform:translate(-50%, 0) scale(1); }
+  .hd .mini .opt:first-of-type { background:#0a6cff; color:#fff; }
+  .hd .client { left:2%; top:3%; width:96%; height:94%; padding:0; display:flex; background:#17132e; color:#eceaf7; }
+  .side { width:27%; padding:9px; border-right:1px solid rgba(255,255,255,.14); }
+  .side span { display:flex; align-items:center; gap:6px; padding:3px 6px; border-radius:6px; font-size:11px; }
+  .side span.cur { background:rgba(255,255,255,.14); }
+  .side i { width:7px; height:7px; border-radius:50%; flex:none; }
+  .panes { flex:1; display:grid; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; }
+  .panes div { padding:9px 11px; border-bottom:1px solid rgba(255,255,255,.14); overflow:hidden; }
+  .panes div:first-child { grid-row:span 2; border-right:1px solid rgba(255,255,255,.14); }
+  .hd .dark { background:#17132e; color:#eceaf7; }
+  .hd .dark em, .hd .client em { color:#a5a1bd; }
+  .hd .dark code.ok, .hd .client code.ok { color:#6ee7a0; }
+  .hd code.ask { color:#ff8a80; } .hd code.go { color:#ffd60a; }
+  .c-agent { left:2%; top:3%; width:37%; height:94%; border-top:3px solid #ec4899; }
+  .c-term { left:41%; top:3%; width:26%; height:94%; border-top:3px solid var(--amber); }
+  .c-vault { left:69%; top:3%; width:29%; height:94%; border-top:3px solid #8b5cf6; }
+  .tree span { display:block; font-size:11px; white-space:nowrap; }
+  .tree span.in { padding-left:14px; color:var(--muted); }
+  .hd [data-when] { display:none; }
+  .hd[data-agent="yellow"] [data-when="yellow"], .hd[data-agent="red"] [data-when="red"], .hd[data-agent="cyan"] [data-when="cyan"] { display:block; }
+  .hd .b-web { left:2%; top:3%; width:96%; height:94%; border-top:3px solid #0a6cff; }
+  @media (max-width:560px) { .hd .side { width:34%; } .hd .win code, .hd .tree span, .hd .side span { font-size:9px; } .hd .win { padding:7px; } .hd .client { padding:0; } }
   @media (prefers-reduced-motion: reduce) { .tile { animation:none !important; } .screen * { transition:none !important; animation:none !important; } }
 </style>
 </head>
@@ -283,12 +322,46 @@ ad_ghostty "$AERODECK_DIR" "npm run dev"</code></pre>
   <p class="kicker">Herdr</p>
   <h2>Several agents, one glance</h2>
   <p>Link a workspace to a <a href="https://herdr.dev">herdr</a> workspace, on this Mac or a saved machine. Its terminals open as plain windows, one each, with no sidebar and nothing from your other projects. The menu bar shows where an agent needs you.</p>
-  <div class="menubar" role="img" aria-label="Illustration of the menu bar: workspace 1 with a globe icon, 2 working and focused, 3 done, 4 blocked">
-    <span class="mark">1 🌐</span><span class="mark yellow focus">2 📖</span><span class="mark cyan">3 🔨</span><span class="mark red">4 🔥</span>
-  </div>
+  <figure>
+    <div class="stage">
+      <div class="screen hd" id="herdr-demo" data-scene="herdr" data-ui="none" data-agent="none" role="img" aria-label="Animation: a herdr window listing several projects. Compass is opened from AeroDeck and its terminals become separate tiled windows next to its Obsidian notes. The Compass number in the menu bar is yellow while the agent works, red when it is blocked and cyan when it is done.">
+        <div class="bar" aria-hidden="true"><span class="mark m1">1 🔎</span><span class="mark m2">2 &gt;_</span><span class="mark m3">3 🌐</span></div>
+        <div class="desk" aria-hidden="true">
+          <div class="scene herdr">
+            <div class="win client">
+              <div class="side"><em>herdr</em><span class="cur"><i class="yellow"></i>compass</span><span><i class="cyan"></i>thesis</span><span><i class="gray"></i>api-server</span><span><i class="gray"></i>website</span></div>
+              <div class="panes">
+                <div><em>agent</em><code>&gt; build the map view</code><code class="go">● working…</code></div>
+                <div><em>dev server</em><code>$ npm run dev</code></div>
+                <div><em>shell</em><code>$ git status</code></div>
+              </div>
+            </div>
+          </div>
+          <div class="scene compass">
+            <div class="win dark c-agent"><em>Coding agent</em><code>&gt; build the map view</code><code class="ok">✓ edited Map.tsx</code><code class="go" data-when="yellow">● working…</code><code class="ask" data-when="red">? Run migration (y/n)</code><code class="ok" data-when="cyan">✓ done, 4 files</code></div>
+            <div class="win dark c-term"><em>Ghostty</em><code>$ npm run dev</code><code class="ok">✓ ready</code></div>
+            <div class="win c-vault"><em>Obsidian · compass</em><div class="tree"><span>▾ compass</span><span class="in">Ideas</span><span class="in">Roadmap</span><span class="in">Meeting notes</span><span>▸ sources</span></div></div>
+          </div>
+          <div class="scene browse">
+            <div class="win b-web"><em>Safari</em><div class="url">docs.example.com</div><div class="hero-img"></div><s></s><s></s><s></s></div>
+          </div>
+          <div class="keys"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>Space</kbd></div>
+          <div class="mini">
+            <div class="q">Open a workspace…</div>
+            <div class="opt">Compass <b style="opacity:1">↩</b></div>
+            <div class="opt">Thesis</div>
+            <div class="opt">Browsing</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <figcaption><span id="herdr-caption">Compass, opened out of herdr into its own windows.</span> <button type="button" id="herdr-toggle">Pause</button></figcaption>
+  </figure>
+  <div class="menubar-key">
   <ul class="legend">
     <li><i class="yellow"></i>working</li><li><i class="cyan"></i>done</li><li><i class="red"></i>blocked</li><li><i class="gray"></i>idle or unknown</li>
   </ul>
+  </div>
   <div class="scroll"><table>
     <tr><td>New terminal</td><td><kbd>⌃⌥↩</kbd> adds a tab to the herdr workspace and shows it in a new window.</td></tr>
     <tr><td>Close a window</td><td>Its pane closes, and whatever runs there ends. A pane with an agent, or the last one, keeps running.</td></tr>
@@ -438,6 +511,53 @@ ad_ssh myserver "~/projects/app" claude</code></pre>
     step = Math.min(Math.max(Number(frozen ?? 8) || 0, 0), steps.length - 1);
     show();
     pause();
+  } else {
+    play();
+  }
+})();
+
+(() => {
+  const demo = document.getElementById("herdr-demo");
+  const caption = document.getElementById("herdr-caption");
+  const button = document.getElementById("herdr-toggle");
+
+  // One frame: [milliseconds, caption, scene, launcher, Compass colour]
+  const steps = [
+    [3200, "In herdr, every project shares one window.", "herdr", "none", "none"],
+    [1200, "Press the launcher shortcut.", "herdr", "keys", "none"],
+    [1500, "Pick Compass.", "herdr", "list", "none"],
+    [4200, "Its terminals open as tiled windows, next to its Obsidian vault.", "compass", "none", "yellow"],
+    [2600, "Switch away. Yellow: the Compass agent is still working.", "browse", "none", "yellow"],
+    [3200, "Red: it is blocked and needs you.", "browse", "none", "red"],
+    [3200, "Switch back and answer.", "compass", "none", "red"],
+    [2200, "Working again.", "compass", "none", "yellow"],
+    [2400, "Switch away once more.", "browse", "none", "yellow"],
+    [3600, "Cyan: done.", "browse", "none", "cyan"],
+  ];
+
+  let step = 0, timer = 0;
+  const show = () => {
+    const [, text, scene, ui, agent] = steps[step];
+    Object.assign(demo.dataset, { scene, ui, agent });
+    caption.textContent = text;
+  };
+  const tick = () => { show(); timer = setTimeout(() => { step = (step + 1) % steps.length; tick(); }, steps[step][0]); };
+  const play = () => { button.textContent = "Pause"; tick(); };
+  const pause = () => { clearTimeout(timer); timer = 0; button.textContent = "Play"; };
+  button.addEventListener("click", () => (timer ? pause() : play()));
+  // ?herdr=N freezes one frame; reduced motion starts on the opened project.
+  const frozen = new URLSearchParams(location.search).get("herdr");
+  show();
+  if (frozen !== null || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    step = Math.min(Math.max(Number(frozen ?? 3) || 0, 0), steps.length - 1);
+    show();
+    pause();
+  } else if ("IntersectionObserver" in window) {
+    // Start from the first frame once it is scrolled into view.
+    const seen = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) { seen.disconnect(); if (!timer) play(); }
+    }, { threshold: 0.4 });
+    seen.observe(demo);
   } else {
     play();
   }
