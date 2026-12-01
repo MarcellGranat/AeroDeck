@@ -47,7 +47,7 @@ private struct GeneralSettings: View {
                 .help("Keep at least one of Dock or menu bar so you can reach the app")
             Toggle("Show AeroSpace workspaces in menu bar", isOn: $agentStatus)
                 .disabled(!showMenuBar)
-                .help("Instead of the icon. Herdr-linked ones show their agents: red blocked, yellow working, green done, grey idle")
+                .help("Instead of the icon. Herdr-linked ones show their agents: red blocked, yellow working, cyan done, grey idle")
 
             Section {
                 Toggle("Close gaps between workspaces", isOn: $compact)

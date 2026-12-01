@@ -8,7 +8,7 @@ enum AgentState: String {
         switch self {
         case .blocked: return .systemRed
         case .working: return .systemYellow
-        case .done: return .systemGreen
+        case .done: return .systemCyan
         case .idle, .unknown: return .systemGray
         }
     }
