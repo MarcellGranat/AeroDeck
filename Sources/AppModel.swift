@@ -23,6 +23,8 @@ final class AppModel: ObservableObject {
     @Published var marks: [WorkspaceMark] = []
     /// Herdr agent state by workspace id.
     var agentStates: [String: AgentState] = [:]
+    /// Herdr machines with a status request still running.
+    var askingMachines: Set<String> = []
     /// Where each workspace is currently open.
     @Published var opened = OpenRegistry() {
         didSet { UserDefaults.standard.set(opened.map, forKey: "openedOn") }

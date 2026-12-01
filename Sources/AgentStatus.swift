@@ -11,7 +11,7 @@ private struct HerdrWorkspaces: Decodable {
 
 enum AgentStatus {
     static let interval: UInt64 = 4_000_000_000
-    static let timeout = "10"   // seconds; an unreachable machine must not stall the rest
+    static let timeout = "30"   // seconds; a remote machine can take well over 10
 
     /// Workspace name (without any "[n] " prefix) -> state, nil if herdr didn't answer.
     static func fetch(machine: String) async -> [String: AgentState]? {
@@ -34,7 +34,7 @@ extension AppModel {
         Task { @MainActor [weak self] in
             while true {
                 guard let self else { return }
-                await self.updateAgentStates()
+                self.updateAgentStates()
                 await self.updateMarks()
                 try? await Task.sleep(nanoseconds: AgentStatus.interval)
             }
@@ -70,16 +70,23 @@ extension AppModel {
 
     private var showsMarks: Bool { Prefs.agentStatus && Prefs.showMenuBar }
 
-    private func updateAgentStates() async {
-        let linked = store.workspaces.filter { !$0.herdr.trimmed.isEmpty && !opened.numbers(of: $0.id).isEmpty }
+    /// Each machine on its own, so a slow one delays nobody. A missed answer keeps the last state.
+    private func updateAgentStates() {
         guard showsMarks else { return }
-        var machines: [String: [String: AgentState]] = [:]
-        for machine in Set(linked.map { $0.herdrMachine.trimmed }) {
-            machines[machine] = await AgentStatus.fetch(machine: machine) ?? [:]
+        let linked = store.workspaces.filter { !$0.herdr.trimmed.isEmpty && !opened.numbers(of: $0.id).isEmpty }
+        for machine in Set(linked.map { $0.herdrMachine.trimmed }) where !askingMachines.contains(machine) {
+            askingMachines.insert(machine)
+            Task { @MainActor [weak self] in
+                let states = await AgentStatus.fetch(machine: machine)
+                guard let self else { return }
+                self.askingMachines.remove(machine)
+                guard let states else { return }
+                for ws in linked where ws.herdrMachine.trimmed == machine {
+                    self.agentStates[ws.id] = states[ws.herdr.trimmed] ?? .unknown
+                }
+                await self.updateMarks()
+            }
         }
-        agentStates = Dictionary(uniqueKeysWithValues: linked.map {
-            ($0.id, machines[$0.herdrMachine.trimmed]?[$0.herdr.trimmed] ?? .unknown)
-        })
     }
 
     /// Occupied and focused AeroSpace workspaces, as AeroSpace's own menu bar item lists them.
