@@ -23,11 +23,19 @@ enum AgentStatus {
     }
     static let timeout = "30"   // seconds; a remote machine can take well over 10
 
+    /// Run a command in its own process group and end the whole group when time is up:
+    /// ending only herdr would leave the ssh it started connected.
+    static let limitScript = """
+        $t = shift; $p = fork; if (!$p) { setpgrp; exec @ARGV; exit 127 }
+        $SIG{ALRM} = sub { kill 'TERM', -$p; sleep 2; kill 'KILL', -$p; exit 124 };
+        alarm $t; waitpid $p, 0; exit($? >> 8)
+        """
+
     /// Workspace name (without any "[n] " prefix) -> state, nil if herdr didn't answer.
     static func fetch(machine: String) async -> [String: AgentState]? {
         let herdr = ["herdr"] + (machine.isEmpty ? [] : ["--machine", machine]) + ["workspace", "list"]
         let (code, out) = await Shell.capture(
-            "/usr/bin/perl", ["-e", "alarm shift; exec @ARGV", timeout] + herdr, env: Env.base())
+            "/usr/bin/perl", ["-e", limitScript, timeout] + herdr, env: Env.base())
         guard code == 0, let start = out.firstIndex(of: "{"),
               let list = try? JSONDecoder().decode(HerdrWorkspaces.self, from: Data(out[start...].utf8))
         else { return nil }
