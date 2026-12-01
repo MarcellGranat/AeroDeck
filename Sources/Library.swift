@@ -142,14 +142,22 @@ enum Library {
     # Browsers via AppleScript; everything else by pressing its "New Window"
     # menu item (needs Accessibility), falling back to ⌘N.
     # True if a window of this vault is open. Titles: "<note> - <vault> - Obsidian 1.2.3".
-    ad__vault_open() { # <vault>
-      aero list-windows --all --format '%{app-bundle-id}|%{window-title}' 2>/dev/null \
+    ad__vault_open() { # <vault> [workspace, else anywhere]
+      local where=(--all)
+      if [ -n "${2:-}" ]; then where=(--workspace "$2"); fi
+      aero list-windows "${where[@]}" --format '%{app-bundle-id}|%{window-title}' 2>/dev/null \
         | V="$1 - Obsidian " B="$AD_OBSIDIAN_BUNDLE" awk '
             index($0, ENVIRON["B"] "|") == 1 {
               t = substr($0, length(ENVIRON["B"]) + 2)
               if (index(t, ENVIRON["V"]) == 1 || index(t, " - " ENVIRON["V"])) found = 1
             }
             END { exit !found }'
+    }
+
+    # The workspace's vault on launch: one window here. Windows of it elsewhere stay.
+    ad__vault_here() {
+      if [ -n "$AERODECK_WORKSPACE" ] && ad__vault_open "$AERODECK_VAULT" "$AERODECK_WORKSPACE"; then return 0; fi
+      ad_open "$AD_OBSIDIAN_BUNDLE"
     }
 
     # Obsidian has no menu item to press (and ⌘N makes a note): ask its own CLI

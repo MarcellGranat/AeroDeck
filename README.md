@@ -159,7 +159,8 @@ Tick “Remember” or set it per workspace (`# aerodeck:existing = ask|close|mo
 `# aerodeck:move_to = 9`).
 
 Set **Obsidian vault** in the editor (`# aerodeck:vault = Thesis`) to give a workspace its vault, and
-tick **Open it on launch** (`# aerodeck:obsidian = true`) to open it with the workspace. A new Obsidian
+tick **Open it on launch** (`# aerodeck:obsidian = true`) to open it with the workspace (if it is already
+open elsewhere, that window stays and a second one opens). A new Obsidian
 window (`⌃⌥O`, `⌘O` in the launcher, `ad_open Obsidian`) then shows that vault; without one it shows
 the vault you used last, on an empty tab. It needs **Settings → General → Advanced → Command line interface** turned on in Obsidian.
 
