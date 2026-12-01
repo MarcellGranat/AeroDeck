@@ -12,10 +12,14 @@
 ## What it does
 
 Each **workspace** is a short bash script: the terminals, Claude Code sessions, Obsidian
-vaults and apps that belong together. Launch it and AeroDeck picks an AeroSpace workspace,
+vaults, herdr terminals and apps that belong together. Launch it and AeroDeck picks an AeroSpace workspace,
 switches there and opens everything.
 
 - **Launcher** from anywhere (`⌃⌥Space`): open, jump to or close any workspace.
+- **[Herdr workspaces](#herdr-workspaces):** link one, and its terminals open as plain windows, no sidebar.
+- **[Menu bar](#menu-bar):** your AeroSpace workspaces with their icons, coloured by agent status.
+- **[Obsidian vaults](#obsidian-vaults):** give a workspace its vault; new windows open where you are.
+- **[Links](#links-on-the-current-workspace)** (optional): a clicked link opens in Safari on the current workspace.
 - **Fixed and template workspaces:** one instance of a project, or as many as you like.
 - **Existing windows:** asks what to do with windows already on the target workspace.
 - **Closes gaps** (optional): when a numbered workspace empties, later ones move down.
@@ -41,6 +45,7 @@ You need:
 - Xcode or the Command Line Tools (`xcode-select --install`)
 - [AeroSpace](https://github.com/nikitabobko/AeroSpace)
 - [Ghostty](https://ghostty.org) for the terminal helpers and window titles ([limitations](#window-titles-in-the-launcher)); Obsidian and Claude Code only if your scripts use them
+- Optional: [herdr](https://herdr.dev) and `jq` for [herdr workspaces](#herdr-workspaces)
 
 ### After installing
 
@@ -77,7 +82,7 @@ Install it from Settings for Claude Code (`~/.claude/skills`) or for Codex and o
 
 | | |
 |---|---|
-| `⌃⌥Space` (anywhere) | Launcher, starting on the current workspace: `↩` open (see below), `⌥↩` reopen in place, `⌘↩`/`⌘S`/`⌘O` new Ghostty/Safari/Obsidian window there, `⌘E` edit |
+| `⌃⌥Space` (anywhere) | Launcher, starting on the current workspace: `↩` open (see below), `⌥↩` reopen in place, `⌘↩`/`⌘S`/`⌘O` new Ghostty/Safari/Obsidian window there (herdr and vault aware), `⌘E` edit |
 | `⌃⌥↩` / `⌃⌥B` / `⌃⌥O` (anywhere) | New Ghostty / Safari / Obsidian window on the focused AeroSpace workspace |
 | Per-workspace shortcut | Launch that workspace from anywhere |
 | `⌃⌥W` (anywhere) | Close windows: pick windows on the focused workspace (Tab = all workspaces); `↩` close, `⌘↩` quit their apps |
@@ -121,8 +126,9 @@ each copy is showing.
 
 - Titles are read from **Ghostty only**. With another terminal the rows work as usual, just
   without a title.
-- AeroDeck doesn't ask herdr or any other program: it shows whatever the window is called. A
-  fixed `title` in your Ghostty config, or a program that sets no title, leaves nothing useful.
+- AeroDeck shows whatever the window is called. A fixed `title` in your Ghostty config, or a
+  program that sets no title, leaves nothing useful. This includes the windows of
+  [herdr workspaces](#herdr-workspaces), which are named after the workspace in the launcher.
 - Titles are read when the launcher opens.
 - `ad_ghostty`, `ad_claude` and `ad_ssh` also need Ghostty. For another terminal, use
   `ad_open <app>` in your scripts.
@@ -136,23 +142,61 @@ browsers get the link unchanged. **Stop** makes the forward app the default brow
 
 ## Herdr workspaces
 
-Give a workspace a **Herdr workspace** in the editor (`# aerodeck:herdr = thesis`, plus
-`# aerodeck:herdr_machine = m1` for a saved machine) and launching it opens one Ghostty window for
-each of its terminals, tiled. They are attached with `herdr terminal attach`, so there is no sidebar
-and nothing from other workspaces. Panes created later in herdr get a window at the next launch.
-Needs `jq`.
+Link an AeroDeck workspace to a [herdr](https://herdr.dev) workspace, and you work on several
+projects side by side, each on its own AeroSpace workspace, with nothing from the others on screen.
 
-AeroDeck's menu bar item lists the AeroSpace workspaces in use, each with the icon of the workspace
-open there and the focused one outlined (in
-place of its icon; turn off in **Settings → General**). Herdr-linked ones are coloured by agent
-status: red blocked, yellow working, cyan done, grey idle or unknown. This Mac is checked every
-4 seconds, remote machines every 30 or less often when they are slow. Don't remove AeroSpace's
-own menu bar item to avoid the duplicate: AeroSpace quits when its icon is removed.
+Fill in **Herdr workspace** in the editor, and **on** for a saved machine (`herdr machine add`):
 
-- A new terminal from AeroDeck (`⌃⌥↩`, `⌘↩` in the launcher) is a new tab in that herdr workspace.
-- Closing one of these windows ends its pane. It stays if an agent runs there or it is the last pane.
-- Closing the whole workspace, relaunching, quitting apps or shutting down keeps every pane. **Close
-  Workspace** has an unticked box to close the herdr workspace too, agents included.
+```bash
+# aerodeck:herdr = thesis          # its name, without herdr's "[1] " prefix
+# aerodeck:herdr_machine = myserver   # omit for this Mac
+```
+
+Launching opens one Ghostty window per terminal of that herdr workspace, tiled. Needs `jq`.
+
+| You | In herdr |
+|---|---|
+| Open a new terminal from AeroDeck (`⌃⌥↩`, `⌘↩` in the launcher) | A new tab, shown in a new window |
+| Close one terminal window | Its pane closes, **and whatever runs in it ends** |
+| Close a window with an agent in it, or the last pane | It keeps running |
+| Close the whole workspace, relaunch, quit apps, shut down | Everything keeps running |
+| **Close Workspace** with the herdr box ticked (never preselected) | The herdr workspace closes, agents included |
+
+**Limitations**
+
+- The windows use `herdr terminal attach`: no sidebar, tab bar or herdr copy mode (`prefix + [`).
+- Panes created later in herdr get a window at the next launch.
+- Ghostty's own `⌘N` opens an ordinary terminal, outside herdr.
+- The herdr workspace must exist; AeroDeck doesn't create it.
+
+## Menu bar
+
+AeroDeck's menu bar item lists the AeroSpace workspaces in use, in place of its icon. Each shows
+the icon of the AeroDeck workspace open there, and the focused one is outlined. Turn this off in
+**Settings → General**.
+
+Herdr-linked workspaces are coloured by herdr's agent status:
+
+| Colour | Agent |
+|---|---|
+| Red | blocked |
+| Yellow | working |
+| Cyan | done |
+| Grey | idle or unknown |
+
+This Mac is checked every 4 seconds, remote machines every 30 or less often when they are slow.
+AeroSpace keeps its own menu bar item. Don't remove it to avoid the duplicate: AeroSpace quits when
+its icon is removed.
+
+## Obsidian vaults
+
+Set **Obsidian vault** in the editor (`# aerodeck:vault = Thesis`) to give a workspace its vault,
+and tick **Open it on launch** (`# aerodeck:obsidian = true`) to open it with the workspace. If it
+is already open elsewhere, that window stays and a second one opens here.
+
+A new Obsidian window (`⌃⌥O`, `⌘O` in the launcher, `ad_open Obsidian`) opens on the workspace you
+are on and shows its vault, or else the vault you used last, on an empty tab. This needs
+**Settings → General → Advanced → Command line interface** turned on in Obsidian.
 
 ## Which AeroSpace workspace
 
@@ -170,7 +214,7 @@ Turn on **Settings → General → Close gaps between workspaces** (off by defau
 numbered AeroSpace workspace becomes empty, later ones move down: close everything on 2 and
 the windows on 3 move to 2, those on 4 to 3. It takes a few seconds, follows you if you were on
 a moved workspace, and leaves numbers that are fixed in a workspace script, or assigned to a monitor in AeroSpace's config
-(`[workspace-to-monitor-force-assignment]`), alone.
+(`[workspace-to-monitor-force-assignment]`, such as a side screen), alone.
 
 ## Windows already on the workspace
 
@@ -178,12 +222,6 @@ When a workspace launches and its AeroSpace workspace already has windows, AeroD
 **Close them**, **Move them** (to a workspace you pick, or the first empty one), or **Leave them**.
 Tick “Remember” or set it per workspace (`# aerodeck:existing = ask|close|move|leave`,
 `# aerodeck:move_to = 9`).
-
-Set **Obsidian vault** in the editor (`# aerodeck:vault = Thesis`) to give a workspace its vault, and
-tick **Open it on launch** (`# aerodeck:obsidian = true`) to open it with the workspace (if it is already
-open elsewhere, that window stays and a second one opens). A new Obsidian
-window (`⌃⌥O`, `⌘O` in the launcher, `ad_open Obsidian`) then shows that vault; without one it shows
-the vault you used last, on an empty tab. It needs **Settings → General → Advanced → Command line interface** turned on in Obsidian.
 
 `ad_open` needs Accessibility permission (Settings → Integrations → Permissions) to open new windows
 in apps like ChatGPT or Claude. Ad-hoc builds change signature, so re-toggle it after rebuilding.
@@ -210,15 +248,17 @@ Helpers (from `~/Library/Application Support/AeroDeck/lib.sh`, regenerated on la
 - `ad_claude [dir] [args]`: Ghostty running `claude`
 - `ad_obsidian <vault> [file]`: open a vault, move its window here
 - `ad_herdr <name> [machine]`: a window for each terminal of a herdr workspace
+- `ad_herdr_new`, `ad_herdr_close`: add a terminal to the workspace's herdr workspace, or close it
 - `ad_open <app> [args]`: open a **new** window of an app (name or bundle id) on this workspace
 - `ad_bring <app>`: bring an app here, moving its existing windows if no new one opens
 - `ad_safari [url]`: new Safari tab in the Safari window on this workspace, or a new Safari window here
 - `ad_ssh <host> <dir> [cmd]`: Ghostty SSH'd into a host, in a folder
 - `ad_is_host <name>`: true if this Mac's name contains name
 - `ad_move_all <bundle-id>`, `ad_move_title <bundle-id> <text>`
-- `ad_layout …`, `ad_focus [ws]`, `aero …`, `ad_url <url>`, `ad_log <msg>`
+- `ad_layout …`, `ad_focus [ws]`, `aero …`, `ad_url <url>`, `ad_link <url>`, `ad_log <msg>`
 
-Variables: `$AERODECK_NAME`, `$AERODECK_WORKSPACE`, `$AERODECK_DIR`, `$AERODECK_FILE`, `$AERODECK_VAULT`.
+Variables: `$AERODECK_NAME`, `$AERODECK_WORKSPACE`, `$AERODECK_DIR`, `$AERODECK_FILE`,
+`$AERODECK_VAULT`, `$AERODECK_HERDR`, `$AERODECK_HERDR_MACHINE`.
 
 ### Note on Ghostty
 New windows are created with `open -na Ghostty --args --working-directory=…`, which starts a

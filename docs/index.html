@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AeroDeck: your Mac deserves better than window juggling</title>
-<meta name="description" content="A small native macOS app for AeroSpace that opens terminals, notes and apps for a project in one go.">
+<meta name="description" content="A small native macOS app for AeroSpace that opens terminals, notes, herdr agents and apps for a project in one go.">
 <meta name="color-scheme" content="only light">
 <meta name="theme-color" content="#f6f5f1">
 <link rel="icon" href="icon.png">
@@ -155,6 +155,15 @@
   .tile.d { --i:3; background:#6b7fd7; animation:down 6s infinite; }
   @keyframes leave { 0%, 20% { opacity:1; transform:none; } 32%, 92% { opacity:0; transform:scale(.4); } 100% { opacity:1; transform:none; } }
   @keyframes down { 0%, 45% { transform:none; } 62%, 88% { transform:translateX(calc(-100% - 26px)); } 100% { transform:none; } }
+  /* Mock-up of the menu bar. */
+  .menubar { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:6px; background:#1d2227; color:#fff; border-radius:12px; padding:9px 14px; margin-bottom:16px; font:600 13px/1 -apple-system, BlinkMacSystemFont, 'Inter', sans-serif; }
+  .mark { display:inline-flex; align-items:center; gap:4px; height:22px; padding:0 7px; border-radius:6px; border:1.5px solid transparent; white-space:nowrap; }
+  .mark.focus { border-color:#fff; }
+  .red, .yellow, .cyan, .gray { color:#14181c; }
+  .red { background:#ff453a; } .yellow { background:#ffd60a; } .cyan { background:#32d4f5; } .gray { background:#98989d; }
+  .legend { display:flex; flex-wrap:wrap; gap:8px 18px; margin:0 0 18px; padding:0; list-style:none; font-size:.92rem; color:var(--muted); }
+  .legend i { display:inline-block; width:11px; height:11px; border-radius:3px; margin-right:6px; }
+  .scroll { overflow-x:auto; }
   @media (prefers-reduced-motion: reduce) { .tile { animation:none !important; } .screen * { transition:none !important; animation:none !important; } }
 </style>
 </head>
@@ -259,11 +268,32 @@ ad_ghostty "$AERODECK_DIR" "npm run dev"</code></pre>
     <div class="card"><h3>Fixed or template</h3><p>Keep one instance of a project, or open as many copies of a template as you like.</p></div>
     <div class="card"><h3>See what is open</h3><p>The launcher marks open workspaces and shows their Ghostty window titles.</p></div>
     <div class="card"><h3>Existing windows</h3><p>If the target is busy, close, move or leave what is there. It asks by default.</p></div>
-    <div class="card"><h3>No gaps</h3><p>Optionally move later workspaces down when a numbered one empties.</p></div>
+    <div class="card"><h3>No gaps</h3><p>Optionally move later workspaces down when a numbered one empties. Side screens stay put.</p></div>
+    <div class="card"><h3>Menu bar</h3><p>Your AeroSpace workspaces with the icon of what is open on each, the focused one outlined.</p></div>
+    <div class="card"><h3>Obsidian vaults</h3><p>Give a workspace its vault. New windows open where you are, not where the vault already is.</p></div>
+    <div class="card"><h3>Links stay here</h3><p>Optionally make a clicked link open in Safari on the current workspace.</p></div>
+    <div class="card"><h3>Focus outline</h3><p>An optional colored border around the focused window.</p></div>
     <div class="card"><h3>Archive</h3><p>Hide finished projects from the launcher without deleting them.</p></div>
     <div class="card"><h3>Agent skill</h3><p>Ask your coding agent to “add this project to AeroDeck”.</p></div>
   </div>
 
+  </section>
+
+  <section id="herdr">
+  <p class="kicker">Herdr</p>
+  <h2>Several agents, one glance</h2>
+  <p>Link a workspace to a <a href="https://herdr.dev">herdr</a> workspace, on this Mac or a saved machine. Its terminals open as plain windows, one each, with no sidebar and nothing from your other projects. The menu bar shows where an agent needs you.</p>
+  <div class="menubar" role="img" aria-label="Illustration of the menu bar: workspace 1 with a globe icon, 2 working and focused, 3 done, 4 blocked">
+    <span class="mark">1 🌐</span><span class="mark yellow focus">2 📖</span><span class="mark cyan">3 🔨</span><span class="mark red">4 🔥</span>
+  </div>
+  <ul class="legend">
+    <li><i class="yellow"></i>working</li><li><i class="cyan"></i>done</li><li><i class="red"></i>blocked</li><li><i class="gray"></i>idle or unknown</li>
+  </ul>
+  <div class="scroll"><table>
+    <tr><td>New terminal</td><td><kbd>⌃⌥↩</kbd> adds a tab to the herdr workspace and shows it in a new window.</td></tr>
+    <tr><td>Close a window</td><td>Its pane closes, and whatever runs there ends. A pane with an agent, or the last one, keeps running.</td></tr>
+    <tr><td>Close the workspace</td><td>Everything keeps running. Tick the box to close the herdr workspace too.</td></tr>
+  </table></div>
   </section>
 
   <section id="tutorials">
@@ -307,14 +337,33 @@ ad_ssh myserver "~/projects/app" claude</code></pre>
     <p>This opens a Ghostty window connected to the host, in that folder, running Claude Code.</p>
   </details>
 
-  <details><summary><span class="idx">05</span>Let your coding agent do it</summary>
+  <details><summary><span class="idx">05</span>Attach a herdr workspace</summary>
+    <ol>
+      <li>Install <a href="https://herdr.dev">herdr</a> and <code>jq</code>. For another computer, save it with <code>herdr machine add</code>.</li>
+      <li>In the editor, fill in <b>Herdr workspace</b> with its name, and the machine if it is not this Mac. In the file:
+<pre><code># aerodeck:herdr = thesis
+# aerodeck:herdr_machine = myserver</code></pre></li>
+      <li>Launch it: each terminal gets its own window, tiled.</li>
+    </ol>
+    <p>These windows have no herdr sidebar, tab bar or copy mode.</p>
+  </details>
+
+  <details><summary><span class="idx">06</span>Obsidian and links</summary>
+    <ol>
+      <li>In Obsidian, turn on <b>Settings → General → Advanced → Command line interface</b>.</li>
+      <li>In AeroDeck's editor, pick the <b>Obsidian vault</b>, and tick <b>Open it on launch</b> if you like. <kbd>⌃⌥O</kbd> now opens that vault on the current workspace.</li>
+      <li>For links, open <b>Settings → Integrations → Links</b> and make AeroDeck the default browser. It forwards them to Safari on the workspace you are on, or unchanged to another browser you choose.</li>
+    </ol>
+  </details>
+
+  <details><summary><span class="idx">07</span>Let your coding agent do it</summary>
     <ol>
       <li>Open <b>Settings → Integrations → Agent skill</b> and press <b>Install</b>.</li>
       <li>In your project folder, ask your agent: <i>“add this project to AeroDeck”</i>.</li>
     </ol>
   </details>
 
-  <details><summary><span class="idx">06</span>Keep things tidy</summary>
+  <details><summary><span class="idx">08</span>Keep things tidy</summary>
     <p>Turn on <b>Settings → General → Close gaps between workspaces</b>. When a numbered workspace empties, the later ones move down:</p>
     <div class="gaps" role="img" aria-label="Animation: workspace 2 empties and the contents of 3 and 4 move down">
       <span class="slot">1</span><span class="slot">2</span><span class="slot">3</span><span class="slot">4</span>
@@ -328,9 +377,11 @@ ad_ssh myserver "~/projects/app" claude</code></pre>
   <p class="kicker">Keys</p>
   <h2>In the launcher</h2>
   <table>
+    <tr><td><kbd>⌃⌥Space</kbd></td><td>Show the launcher, starting on the current workspace.</td></tr>
     <tr><td><kbd>↩</kbd></td><td>Open. A fixed workspace that is already open is shown; a template opens another copy.</td></tr>
     <tr><td><kbd>⌥↩</kbd></td><td>Reopen in place. This closes every window on that AeroSpace workspace without asking.</td></tr>
-    <tr><td><kbd>⌘↩</kbd></td><td>New Ghostty window there.</td></tr>
+    <tr><td><kbd>⌘↩</kbd></td><td>New Ghostty window there; a new herdr tab if the workspace is linked.</td></tr>
+    <tr><td><kbd>⌘S</kbd> <kbd>⌘O</kbd></td><td>New Safari or Obsidian window there.</td></tr>
     <tr><td><kbd>⌘W</kbd> or ✕</td><td>Pick which of its windows to close.</td></tr>
     <tr><td><kbd>⌘E</kbd></td><td>Edit the workspace.</td></tr>
   </table>
@@ -343,6 +394,7 @@ ad_ssh myserver "~/projects/app" claude</code></pre>
   <p>macOS 13 or newer, Xcode or the Command Line Tools, and
     <a href="https://github.com/nikitabobko/AeroSpace">AeroSpace</a>.
     <a href="https://ghostty.org">Ghostty</a> is needed for the terminal helpers and window titles.
+    Herdr workspaces also need <a href="https://herdr.dev">herdr</a> and <code>jq</code>.
     The installer builds the app on your Mac.</p>
 
   </section>
