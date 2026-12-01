@@ -139,8 +139,13 @@ browsers get the link unchanged. **Stop** makes the forward app the default brow
 Give a workspace a **Herdr workspace** in the editor (`# aerodeck:herdr = thesis`, plus
 `# aerodeck:herdr_machine = m1` for a saved machine) and launching it opens one Ghostty window for
 each of its terminals, tiled. They are attached with `herdr terminal attach`, so there is no sidebar
-and nothing from other workspaces. Closing the windows leaves the terminals running in herdr. Panes
-created later get a window at the next launch. Needs `jq`.
+and nothing from other workspaces. Panes created later in herdr get a window at the next launch.
+Needs `jq`.
+
+- A new terminal from AeroDeck (`⌃⌥↩`, `⌘↩` in the launcher) is a new tab in that herdr workspace.
+- Closing one of these windows ends its pane. It stays if an agent runs there or it is the last pane.
+- Closing the whole workspace, relaunching, quitting apps or shutting down keeps every pane. **Close
+  Workspace** has an unticked box to close the herdr workspace too, agents included.
 
 ## Which AeroSpace workspace
 

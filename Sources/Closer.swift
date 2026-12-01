@@ -19,6 +19,8 @@ final class CloserState: ObservableObject {
     @Published var index = 0
     @Published var heading = "Close Windows"
     var closingWorkspaceID: String?        // set by "Close Workspace"
+    @Published var herdr = ""              // its herdr workspace, if it has one
+    @Published var closeHerdr = false      // never preselected
 }
 
 /// Floating picker: choose windows (or their apps) and close them.
@@ -35,10 +37,13 @@ final class CloserController: NSObject, NSWindowDelegate {
     init(model: AppModel) { self.model = model }
 
     /// workspace nil = the focused AeroSpace workspace.
-    func show(workspace: String?, preselectAll: Bool, heading: String, workspaceID: String? = nil) {
+    func show(workspace: String?, preselectAll: Bool, heading: String, workspaceID: String? = nil,
+              herdr: String = "") {
         let p = panel ?? makePanel()
         state.heading = heading
         state.closingWorkspaceID = workspaceID
+        state.herdr = herdr
+        state.closeHerdr = false
         state.allWorkspaces = false
         state.items = []
         state.selected = []
@@ -117,8 +122,12 @@ final class CloserController: NSObject, NSWindowDelegate {
         let wholeWorkspace = !state.allWorkspaces && chosen.count == state.items.count
         let wsID = state.closingWorkspaceID
         let scope = state.workspace
+        let endHerdr = wholeWorkspace && !state.herdr.isEmpty && state.closeHerdr
         hide()
+        // Closing the workspace keeps herdr's panes; closing single windows ends them.
+        if wholeWorkspace && wsID != nil { Herdr.keepPanes() }
         Task { @MainActor in
+            if endHerdr, let id = wsID { self.model.closeHerdr(id) }
             for w in chosen { _ = await Shell.aerospace(["close", "--window-id", w.id]) }
             if wholeWorkspace, let id = wsID { self.model.forgetLaunch(id, on: scope) }
             self.model.refreshSoon()
@@ -130,6 +139,7 @@ final class CloserController: NSObject, NSWindowDelegate {
             .subtracting(Self.neverQuit)
         guard !bundles.isEmpty else { NSSound.beep(); return }
         hide()
+        Herdr.keepPanes()
         for b in bundles {
             NSRunningApplication.runningApplications(withBundleIdentifier: b).forEach { $0.terminate() }
         }
@@ -251,6 +261,17 @@ struct CloserView: View {
                         if state.items.indices.contains(i) { proxy.scrollTo(state.items[i].id) }
                     }
                 }
+            }
+
+            if !state.herdr.isEmpty && !state.allWorkspaces {
+                Divider().opacity(0.6)
+                Toggle("Also close herdr workspace “\(state.herdr)” (ends its agents)", isOn: $state.closeHerdr)
+                    .toggleStyle(.checkbox)
+                    .font(.system(size: 12))
+                    .disabled(state.selected.count != state.items.count)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 14)
+                    .frame(height: 32)
             }
 
             Divider().opacity(0.6)

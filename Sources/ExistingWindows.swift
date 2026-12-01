@@ -98,6 +98,7 @@ extension AppModel {
         let count = existing.count == 1 ? "1 window" : "\(existing.count) windows"
         switch policy {
         case .close:
+            Herdr.keepPanes()
             for w in existing { _ = await Shell.aerospace(["close", "--window-id", w.id]) }
             try? await Task.sleep(nanoseconds: 300_000_000)
             return (true, "[aerodeck] closed \(count) on workspace \(target)\n")

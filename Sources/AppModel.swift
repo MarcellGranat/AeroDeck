@@ -83,6 +83,11 @@ final class AppModel: ObservableObject {
 
         refreshStatus()
         watchForEmptyWorkspaces()
+
+        // Shutting down closes every window: that must not end herdr panes.
+        NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.willPowerOffNotification)
+            .sink { _ in Herdr.keepPanes(extra: 600) }
+            .store(in: &cancellables)
     }
 
     // MARK: Preferences
@@ -220,6 +225,7 @@ final class AppModel: ObservableObject {
     /// False if something is still there after a few seconds (a "really close?" dialog);
     /// that workspace is then shown instead of opening a second copy next to it.
     private func closeAll(_ windows: [ExistingWindow], on target: String) async -> Bool {
+        Herdr.keepPanes()
         for w in windows { _ = await Shell.aerospace(["close", "--window-id", w.id]) }
         for _ in 0..<15 {
             try? await Task.sleep(nanoseconds: 200_000_000)
@@ -310,10 +316,21 @@ final class AppModel: ObservableObject {
         launcher.hide()
         let t = instance ?? target(for: ws)
         guard !t.isEmpty else { NSSound.beep(); return }   // never launched: nothing to close
-        closer.show(workspace: t, preselectAll: true, heading: "Close “\(ws.name)”", workspaceID: id)
+        closer.show(workspace: t, preselectAll: true, heading: "Close “\(ws.name)”", workspaceID: id,
+                    herdr: ws.herdr.trimmed)
     }
 
     func closeSelectedWorkspace() { if let id = selection { closeWorkspace(id) } }
+
+    /// Asked for in the close picker: end the workspace's herdr workspace too.
+    func closeHerdr(_ id: String) {
+        guard let ws = workspace(id) else { return }
+        Task {
+            let (code, out) = await Shell.capture(
+                "/bin/bash", ["-c", "source \"$AERODECK_LIB\" || exit 1; ad_herdr_close"], env: Env.forWorkspace(ws))
+            if code != 0 { NSLog("AeroDeck couldn't close the herdr workspace: %@", out) }
+        }
+    }
 
     /// After a workspace was closed: it no longer counts as open there.
     func forgetLaunch(_ id: String, on target: String) {

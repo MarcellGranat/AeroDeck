@@ -7,6 +7,7 @@ enum Library {
     static func install() {
         try? FileManager.default.createDirectory(at: Env.supportDir, withIntermediateDirectories: true)
         try? source.write(to: Env.libURL, atomically: true, encoding: .utf8)
+        try? Herdr.attachScript.write(to: Herdr.attachURL, atomically: true, encoding: .utf8)
     }
 
     static let source = #"""
@@ -122,37 +123,66 @@ enum Library {
       ad_ghostty "$dir" "claude $*"
     }
 
-    # One Ghostty window per terminal of a herdr workspace, tiled. Each is attached
-    # directly: no herdr sidebar, nothing from other workspaces. The terminals
-    # keep running in herdr when the windows close.
-    #   ad_herdr                      the workspace's own (# aerodeck:herdr)
-    #   ad_herdr thesis [machine]     by name, without any "[n] " prefix
-    ad_herdr() { # [name] [saved machine]
-      local name="${1:-${AERODECK_HERDR:-}}" machine="${2:-}" id ids tid target="" opened=0
-      [ $# -eq 0 ] && machine="${AERODECK_HERDR_MACHINE:-}"
-      [ -z "$name" ] && { ad_log "ad_herdr: no herdr workspace given" >&2; return 1; }
-      local herdr=(herdr)
-      if [ -n "$machine" ]; then
-        herdr+=(--machine "$machine")
-        target="$(herdr machine list --json 2>/dev/null \
-          | jq -r --arg m "$machine" 'first(.[] | select(.label == $m or .id == $m) | .target) // empty')"
-        [ -z "$target" ] && { ad_log "no saved herdr machine \"$machine\"" >&2; return 1; }
+    # Sets AD_HERDR (command), AD_HERDR_MACHINE, AD_HERDR_TARGET (ssh) and
+    # AD_HERDR_ID for a herdr workspace named without any "[n] " prefix.
+    ad__herdr_find() { # <name> [saved machine]
+      local name="$1"
+      AD_HERDR_MACHINE="${2:-}" AD_HERDR_TARGET="" AD_HERDR_ID="" AD_HERDR=(herdr)
+      [ -z "$name" ] && { ad_log "no herdr workspace given" >&2; return 1; }
+      if [ -n "$AD_HERDR_MACHINE" ]; then
+        AD_HERDR+=(--machine "$AD_HERDR_MACHINE")
+        AD_HERDR_TARGET="$(herdr machine list --json 2>/dev/null \
+          | jq -r --arg m "$AD_HERDR_MACHINE" 'first(.[] | select(.label == $m or .id == $m) | .target) // empty')"
+        [ -z "$AD_HERDR_TARGET" ] && { ad_log "no saved herdr machine \"$AD_HERDR_MACHINE\"" >&2; return 1; }
       fi
-      id="$("${herdr[@]}" workspace list 2>/dev/null | jq -r --arg l "$name" \
+      AD_HERDR_ID="$("${AD_HERDR[@]}" workspace list 2>/dev/null | jq -r --arg l "$name" \
         'first(.result.workspaces[] | select((.label | sub("^\\[[0-9]+\\] "; "")) == $l) | .workspace_id) // empty')"
-      [ -z "$id" ] && { ad_log "no herdr workspace \"$name\" on ${machine:-this Mac} (is herdr running?)" >&2; return 1; }
-      ids="$("${herdr[@]}" pane list --workspace "$id" 2>/dev/null | jq -r '.result.panes[].terminal_id')"
-      for tid in $ids; do
-        case "$tid" in *[!A-Za-z0-9_-]*) continue ;; esac   # it goes into a command line
-        if [ -n "$target" ]; then
-          ad_ssh "$target" "~" "herdr terminal attach $tid"
-        else
-          ad_ghostty "${AERODECK_DIR:-$HOME}" "herdr terminal attach $tid"
-        fi && opened=$((opened + 1))
+      [ -n "$AD_HERDR_ID" ] && return 0
+      ad_log "no herdr workspace \"$name\" on ${AD_HERDR_MACHINE:-this Mac} (is herdr running?)" >&2
+      return 1
+    }
+
+    # Ghostty window on this workspace showing one terminal of the found herdr workspace.
+    ad__herdr_window() { # <terminal-id>
+      case "$1" in ""|*[!A-Za-z0-9_-]*) return 1 ;; esac   # it goes into a command line
+      local before
+      before="$(ad__ids "$AD_GHOSTTY_BUNDLE")"
+      open -na "${AERODECK_GHOSTTY_APP:-Ghostty}" --args "--working-directory=${AERODECK_DIR:-$HOME}" \
+        -e /bin/bash "$(dirname "$AERODECK_LIB")/herdr-attach.sh" "$1" "$AD_HERDR_MACHINE" "$AD_HERDR_TARGET" || return 1
+      ad__adopt "$AD_GHOSTTY_BUNDLE" "$before" 15 >/dev/null
+    }
+
+    # One Ghostty window per terminal of a herdr workspace, tiled. Each is attached
+    # directly: no herdr sidebar, nothing from other workspaces. Closing a window
+    # ends its pane, unless an agent runs there or it is the last one.
+    #   ad_herdr                      the workspace's own (# aerodeck:herdr)
+    #   ad_herdr thesis [machine]     by name
+    ad_herdr() { # [name] [saved machine]
+      local name="${1:-${AERODECK_HERDR:-}}" machine="${2:-}" tid opened=0
+      [ $# -eq 0 ] && machine="${AERODECK_HERDR_MACHINE:-}"
+      ad__herdr_find "$name" "$machine" || return 1
+      for tid in $("${AD_HERDR[@]}" pane list --workspace "$AD_HERDR_ID" 2>/dev/null | jq -r '.result.panes[].terminal_id'); do
+        ad__herdr_window "$tid" && opened=$((opened + 1))
       done
       [ "$opened" -eq 0 ] && { ad_log "no terminals opened for herdr workspace \"$name\"" >&2; return 1; }
       ad_log "attached $opened terminal(s) of herdr workspace \"$name\""
       ad_layout tiles
+    }
+
+    # A new terminal in the workspace's herdr workspace (a new tab there), shown here.
+    ad_herdr_new() {
+      ad__herdr_find "${AERODECK_HERDR:-}" "${AERODECK_HERDR_MACHINE:-}" || return 1
+      local tid
+      tid="$("${AD_HERDR[@]}" tab create --workspace "$AD_HERDR_ID" --no-focus 2>/dev/null \
+        | jq -r '.result.root_pane.terminal_id // empty')"
+      [ -z "$tid" ] && { ad_log "herdr didn't create a terminal" >&2; return 1; }
+      ad__herdr_window "$tid"
+    }
+
+    # End the workspace's herdr workspace, agents included.
+    ad_herdr_close() {
+      ad__herdr_find "${AERODECK_HERDR:-}" "${AERODECK_HERDR_MACHINE:-}" || return 1
+      "${AD_HERDR[@]}" workspace close "$AD_HERDR_ID" >/dev/null && ad_log "closed herdr workspace $AERODECK_HERDR"
     }
 
     # Move every window of an app to this workspace.
@@ -259,6 +289,7 @@ enum Library {
       bundle="$(ad_bundle "$1")" || return 1
       shift
       if [ "$bundle" = "$AD_GHOSTTY_BUNDLE" ]; then
+        if [ $# -eq 0 ] && [ -n "${AERODECK_HERDR:-}" ]; then ad_herdr_new; return; fi
         ad_ghostty "${1:-}" "${2:-}"
         return
       fi
