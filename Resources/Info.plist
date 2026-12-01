@@ -17,6 +17,24 @@
 	<!-- Start without a Dock icon; AeroDeck adds it if "Show in Dock" is on. -->
 	<key>LSUIElement</key><true/>
 	<key>NSSupportsAutomaticTermination</key><false/>
+	<!-- Lets AeroDeck be chosen as default browser; it only passes links on. -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key><string>Web link</string>
+			<key>CFBundleTypeRole</key><string>Viewer</string>
+			<key>CFBundleURLSchemes</key><array><string>http</string><string>https</string></array>
+		</dict>
+	</array>
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key><string>HTML document</string>
+			<key>CFBundleTypeRole</key><string>Viewer</string>
+			<key>LSHandlerRank</key><string>Alternate</string>
+			<key>LSItemContentTypes</key><array><string>public.html</string></array>
+		</dict>
+	</array>
 	<key>NSAppleEventsUsageDescription</key><string>AeroDeck runs your workspace scripts, which may control other apps.</string>
 </dict>
 </plist>

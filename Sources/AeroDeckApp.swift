@@ -16,6 +16,7 @@ struct AeroDeckApp: App {
                 .frame(minWidth: 720, minHeight: 460)
         }
         .defaultSize(width: 900, height: 600)
+        .handlesExternalEvents(matching: [])   // links must not open this window
         .commands { AppCommands(model: model) }
 
         MenuBarExtra(isInserted: $showMenuBar) {
@@ -38,6 +39,10 @@ struct AeroDeckApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         AppModel.shared.start()
+    }
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        LinkRouter.open(urls)
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {

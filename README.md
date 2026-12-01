@@ -127,6 +127,13 @@ each copy is showing.
 - `ad_ghostty`, `ad_claude` and `ad_ssh` also need Ghostty. For another terminal, use
   `ad_open <app>` in your scripts.
 
+## Links on the current workspace
+
+Optional. In **Settings → Integrations → Links**, make AeroDeck the default browser and pick the
+app to forward links to. With Safari (the default), a link clicked in another app opens on the
+focused AeroSpace workspace: a new tab in its Safari window, or a new Safari window there. Other
+browsers get the link unchanged. **Stop** makes the forward app the default browser again.
+
 ## Which AeroSpace workspace
 
 The **Workspace** field decides where a workspace opens:

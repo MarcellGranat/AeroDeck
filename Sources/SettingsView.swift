@@ -180,6 +180,7 @@ private struct IntegrationSettings: View {
                 Text("ad_open presses an app's “New Window” menu item, which needs Accessibility. After rebuilding AeroDeck, toggle it off and on again in that list.")
                     .font(.caption).foregroundStyle(.secondary)
             }
+            LinkSection()
             AgentSkillSection()
             Section {
                 Text(snippet)
@@ -238,6 +239,58 @@ private struct IntegrationSettings: View {
                 ? "✓ \(out.trimmed.components(separatedBy: "\n").first ?? "") · focused: \(ws.trimmed)"
                 : "✗ \(out.trimmed)"
             model.refreshStatus()
+        }
+    }
+}
+
+private struct LinkSection: View {
+    @AppStorage(Prefs.Key.linkApp) private var linkApp = Prefs.Default.linkApp
+    @State private var isDefault = LinkRouter.isDefaultBrowser
+    @State private var failure: String?
+    private let browsers = LinkRouter.browsers()
+
+    var body: some View {
+        Section {
+            HStack {
+                Image(systemName: isDefault ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(isDefault ? Color.green : Color.secondary)
+                Text(isDefault ? "AeroDeck is the default browser" : "AeroDeck is not the default browser")
+                Spacer()
+                Button(isDefault ? "Stop" : "Make default…") { toggle() }
+                    .help(isDefault ? "Make the app below the default browser again" : "macOS asks you to confirm")
+                Button { isDefault = LinkRouter.isDefaultBrowser } label: { Image(systemName: "arrow.clockwise") }
+                    .buttonStyle(.borderless)
+                    .help("Re-check")
+            }
+            Picker("Forward links to", selection: $linkApp) {
+                ForEach(browsers, id: \.id) { Text($0.name).tag($0.id) }
+                if !browsers.contains(where: { $0.id == linkApp }) { Text(linkApp).tag(linkApp) }
+            }
+            if let failure {
+                Text(failure).font(.caption).foregroundStyle(.orange)
+            }
+        } header: {
+            Text("Links")
+        } footer: {
+            Text("Optional. As default browser, AeroDeck passes links on. With Safari they open on the focused AeroSpace workspace: a tab in its Safari window, or a new window. Other browsers get them unchanged.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            isDefault = LinkRouter.isDefaultBrowser
+        }
+    }
+
+    private func toggle() {
+        let target = isDefault
+            ? NSWorkspace.shared.urlForApplication(withBundleIdentifier: linkApp)
+            : Bundle.main.bundleURL
+        guard let target else { failure = "\(linkApp) is not installed"; return }
+        LinkRouter.makeDefault(target) { error in
+            let message = error?.localizedDescription
+            Task { @MainActor in
+                failure = message
+                isDefault = LinkRouter.isDefaultBrowser
+            }
         }
     }
 }

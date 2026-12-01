@@ -214,8 +214,12 @@ enum Library {
     }
 
     # App that opens a URL (claude:// → Claude, codex:// → ChatGPT, …).
+    # When that is AeroDeck itself (default browser), the app it forwards to.
     ad__url_handler() {
-      osascript -l JavaScript -e 'ObjC.import("AppKit"); function run(a){ var u = $.NSWorkspace.sharedWorkspace.URLForApplicationToOpenURL($.NSURL.URLWithString(a[0])); if (!u || u.isNil()) return ""; return ObjC.unwrap($.NSBundle.bundleWithURL(u).bundleIdentifier); }' "$1" 2>/dev/null
+      local id
+      id="$(osascript -l JavaScript -e 'ObjC.import("AppKit"); function run(a){ var u = $.NSWorkspace.sharedWorkspace.URLForApplicationToOpenURL($.NSURL.URLWithString(a[0])); if (!u || u.isNil()) return ""; return ObjC.unwrap($.NSBundle.bundleWithURL(u).bundleIdentifier); }' "$1" 2>/dev/null)"
+      if [ "$id" = "dev.aerodeck.AeroDeck" ]; then id="${AERODECK_LINK_APP:-com.apple.Safari}"; fi
+      printf '%s\n' "$id"
     }
 
     # Open a deep link in its app and bring that app's window here.
@@ -225,7 +229,10 @@ enum Library {
       local url="$1" bundle before id
       if [ -n "${2:-}" ]; then bundle="$(ad_bundle "$2")" || return 1; else bundle="$(ad__url_handler "$url")"; fi
       before="$(ad__ids "$bundle")"
-      open "$url" || return 1
+      case "$url" in
+        http:*|https:*) open -b "$bundle" "$url" || return 1 ;;   # not back through AeroDeck
+        *) open "$url" || return 1 ;;
+      esac
       [ -z "$bundle" ] && return 0
       ad__adopt "$bundle" "$before" 4 >/dev/null 2>&1 && return 0
       sleep 0.5
@@ -278,7 +285,9 @@ enum Library {
     #   ad_safari                     ad_safari https://github.com
     ad_safari() { # [url]
       local url="${1:-}" bundle="com.apple.Safari" wid props="" before
-      [ -n "$url" ] && props=" with properties {URL:\"${url//\"/%22}\"}"
+      # Percent-encode what could end the AppleScript string.
+      local safe="${url//\\/%5C}"
+      [ -n "$url" ] && props=" with properties {URL:\"${safe//\"/%22}\"}"
       wid="$(ad__ws_ids "$bundle" | tail -n1)"
       if [ -n "$wid" ]; then
         if osascript -e "tell application id \"$bundle\"
@@ -298,7 +307,7 @@ enum Library {
         osascript -e "tell application id \"$bundle\" to make new document$props" >/dev/null 2>&1 \
           || { ad_log "Safari didn't open a window (allow AeroDeck under Privacy & Security → Automation)" >&2; return 1; }
       fi
-      ad__adopt "$bundle" "$before" "${AD_TIMEOUT:-10}" >/dev/null
+      ad__adopt "$bundle" "$before" "${AD_TIMEOUT:-10}" >/dev/null || return 2
     }
 
     # Open a URL on this workspace. With Safari as the default browser it uses
@@ -308,7 +317,8 @@ enum Library {
       handler="$(ad__url_handler "$1")"
       case "$handler" in
         com.apple.Safari) ad_safari "$1" ;;
-        *) open "$1" ;;
+        "") open "$1" ;;
+        *) open -b "$handler" "$1" ;;
       esac
     }
 

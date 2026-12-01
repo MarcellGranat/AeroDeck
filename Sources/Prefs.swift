@@ -20,6 +20,7 @@ enum Prefs {
         static let seeded = "seeded"
         static let showLog = "showLog"
         static let compactWorkspaces = "compactWorkspaces"
+        static let linkApp = "linkApp"
         static let focusBorder = "focusBorder"
         static let focusBorderColor = "focusBorderColor"
         static let focusBorderWidth = "focusBorderWidth"
@@ -39,6 +40,7 @@ enum Prefs {
         static let ghosttyApp = "Ghostty"
         static let extraPath = ""
         static let compactWorkspaces = false
+        static let linkApp = "com.apple.Safari"
         static let focusBorder = false
         static let focusBorderColor = "#cba6f7"
         static let focusBorderWidth = 3.0
@@ -62,6 +64,7 @@ enum Prefs {
             Key.extraPath: Default.extraPath,
             Key.showLog: true,
             Key.compactWorkspaces: Default.compactWorkspaces,
+            Key.linkApp: Default.linkApp,
             Key.focusBorder: Default.focusBorder,
             Key.focusBorderColor: Default.focusBorderColor,
             Key.focusBorderWidth: Default.focusBorderWidth,
@@ -83,6 +86,7 @@ enum Prefs {
     static var ghosttyApp: String { d.string(forKey: Key.ghosttyApp) ?? Default.ghosttyApp }
     static var extraPath: String { d.string(forKey: Key.extraPath) ?? "" }
     static var compactWorkspaces: Bool { d.bool(forKey: Key.compactWorkspaces) }
+    static var linkApp: String { d.string(forKey: Key.linkApp) ?? Default.linkApp }
     static var focusBorder: Bool { d.bool(forKey: Key.focusBorder) }
     static var focusBorderColor: String { d.string(forKey: Key.focusBorderColor) ?? Default.focusBorderColor }
     static var focusBorderWidth: Double { d.double(forKey: Key.focusBorderWidth) }
@@ -142,6 +146,7 @@ enum Env {
         env["AERODECK_AEROSPACE"] = aerospacePath
         env["AERODECK_LIB"] = libURL.path
         env["AERODECK_GHOSTTY_APP"] = Prefs.ghosttyApp
+        env["AERODECK_LINK_APP"] = Prefs.linkApp
         if env["SHELL"] == nil { env["SHELL"] = "/bin/zsh" }
         if env["LANG"] == nil { env["LANG"] = "en_US.UTF-8" }
         return env
