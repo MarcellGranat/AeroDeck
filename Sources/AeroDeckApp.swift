@@ -41,7 +41,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        if !flag { AppModel.shared.showMainWindow() }
+        // Not `flag`: the focus outline is a visible window too.
+        if !sender.windows.contains(where: { $0.isVisible && $0.canBecomeMain }) {
+            AppModel.shared.showMainWindow()
+        }
         return true
     }
 

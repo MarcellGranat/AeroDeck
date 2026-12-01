@@ -20,6 +20,9 @@ enum Prefs {
         static let seeded = "seeded"
         static let showLog = "showLog"
         static let compactWorkspaces = "compactWorkspaces"
+        static let focusBorder = "focusBorder"
+        static let focusBorderColor = "focusBorderColor"
+        static let focusBorderWidth = "focusBorderWidth"
     }
 
     enum Default {
@@ -36,6 +39,9 @@ enum Prefs {
         static let ghosttyApp = "Ghostty"
         static let extraPath = ""
         static let compactWorkspaces = false
+        static let focusBorder = false
+        static let focusBorderColor = "#cba6f7"
+        static let focusBorderWidth = 3.0
     }
 
     static var d: UserDefaults { .standard }
@@ -56,6 +62,9 @@ enum Prefs {
             Key.extraPath: Default.extraPath,
             Key.showLog: true,
             Key.compactWorkspaces: Default.compactWorkspaces,
+            Key.focusBorder: Default.focusBorder,
+            Key.focusBorderColor: Default.focusBorderColor,
+            Key.focusBorderWidth: Default.focusBorderWidth,
         ])
     }
 
@@ -74,6 +83,9 @@ enum Prefs {
     static var ghosttyApp: String { d.string(forKey: Key.ghosttyApp) ?? Default.ghosttyApp }
     static var extraPath: String { d.string(forKey: Key.extraPath) ?? "" }
     static var compactWorkspaces: Bool { d.bool(forKey: Key.compactWorkspaces) }
+    static var focusBorder: Bool { d.bool(forKey: Key.focusBorder) }
+    static var focusBorderColor: String { d.string(forKey: Key.focusBorderColor) ?? Default.focusBorderColor }
+    static var focusBorderWidth: Double { d.double(forKey: Key.focusBorderWidth) }
 }
 
 extension String {

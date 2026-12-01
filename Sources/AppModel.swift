@@ -27,6 +27,7 @@ final class AppModel: ObservableObject {
     var openMainWindowAction: (() -> Void)?
     private lazy var launcher = LauncherController(model: self)
     private lazy var closer = CloserController(model: self)
+    private let focusBorder = FocusBorder()
     private var cancellables = Set<AnyCancellable>()
     private var prefsSignature = ""
     private var started = false
@@ -87,6 +88,7 @@ final class AppModel: ObservableObject {
     // MARK: Preferences
 
     func applyPrefs(force: Bool) {
+        focusBorder.apply()   // cheap, and restyling shouldn't re-register shortcuts
         let sig = [Prefs.appearance, Prefs.workspacesFolder, String(Prefs.showDockIcon),
                    Prefs.launcherHotkey, Prefs.ghosttyHotkey, Prefs.safariHotkey, Prefs.obsidianHotkey,
                    Prefs.closeHotkey,

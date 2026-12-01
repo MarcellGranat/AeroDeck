@@ -25,6 +25,9 @@ private struct GeneralSettings: View {
     @AppStorage(Prefs.Key.showMenuBar) private var showMenuBar = Prefs.Default.showMenuBar
     @AppStorage(Prefs.Key.workspacesFolder) private var folder = Prefs.Default.workspacesFolder
     @AppStorage(Prefs.Key.compactWorkspaces) private var compact = Prefs.Default.compactWorkspaces
+    @AppStorage(Prefs.Key.focusBorder) private var focusBorder = Prefs.Default.focusBorder
+    @AppStorage(Prefs.Key.focusBorderColor) private var borderColor = Prefs.Default.focusBorderColor
+    @AppStorage(Prefs.Key.focusBorderWidth) private var borderWidth = Prefs.Default.focusBorderWidth
 
     var body: some View {
         Form {
@@ -50,6 +53,14 @@ private struct GeneralSettings: View {
             }
 
             Section {
+                Toggle("Outline the focused window", isOn: $focusBorder)
+                if focusBorder {
+                    ColorPicker("Outline color", selection: outlineColor, supportsOpacity: false)
+                    Stepper("Outline width: \(Int(borderWidth)) pt", value: $borderWidth, in: 1...10)
+                }
+            }
+
+            Section {
                 HStack {
                     TextField("Workspaces folder", text: $folder)
                     Button("Choose…") { choose() }
@@ -70,6 +81,12 @@ private struct GeneralSettings: View {
             }
         }
         .formStyle(.grouped)
+    }
+
+    private var outlineColor: Binding<Color> {
+        Binding(
+            get: { Color(nsColor: NSColor(hex: borderColor) ?? .controlAccentColor) },
+            set: { if let hex = NSColor($0).hex { borderColor = hex } })
     }
 
     private func choose() {

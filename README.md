@@ -19,6 +19,8 @@ switches there and opens everything.
 - **Fixed and template workspaces:** one instance of a project, or as many as you like.
 - **Existing windows:** asks what to do with windows already on the target workspace.
 - **Closes gaps** (optional): when a numbered workspace empties, later ones move down.
+- **Focus outline** (optional): a colored border around the focused window; set color and
+  width in **Settings → General**. No extra permission needed.
 - **Plain files:** edit in the app or in any editor, and keep them in your dotfiles.
 - **Agent skill:** let your coding agent create workspaces for you.
 
