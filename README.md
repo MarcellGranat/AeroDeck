@@ -167,7 +167,8 @@ The **Workspace** field decides where a workspace opens:
 Turn on **Settings → General → Close gaps between workspaces** (off by default) and when a
 numbered AeroSpace workspace becomes empty, later ones move down: close everything on 2 and
 the windows on 3 move to 2, those on 4 to 3. It takes a few seconds, follows you if you were on
-a moved workspace, and leaves numbers that are fixed in a workspace script alone.
+a moved workspace, and leaves numbers that are fixed in a workspace script, or assigned to a monitor in AeroSpace's config
+(`[workspace-to-monitor-force-assignment]`), alone.
 
 ## Windows already on the workspace
 

@@ -11,6 +11,23 @@ enum Compaction {
         let to: Int
     }
 
+    /// Numbers that AeroSpace's config ties to a monitor
+    /// ([workspace-to-monitor-force-assignment]): a side screen is not a gap to close.
+    static func monitorAssigned(config: String) -> Set<Int> {
+        var inSection = false
+        var numbers = Set<Int>()
+        for raw in config.split(separator: "\n") {
+            let line = raw.trimmingCharacters(in: .whitespaces)
+            if line.hasPrefix("[") {
+                inSection = line.hasPrefix("[workspace-to-monitor-force-assignment]")
+            } else if inSection, !line.hasPrefix("#"), let eq = line.firstIndex(of: "=") {
+                let key = line[..<eq].trimmingCharacters(in: CharacterSet(charactersIn: " \t\"'"))
+                if let n = Int(key) { numbers.insert(n) }
+            }
+        }
+        return numbers
+    }
+
     /// For every emptied workspace, each later occupied one takes the place of the one
     /// before it. Pinned numbers never move and are never filled. Run the moves in order.
     static func plan(emptied: Set<Int>, occupied: Set<Int>, pinned: Set<Int>) -> [Move] {
@@ -71,9 +88,13 @@ extension AppModel {
     }
 
     private func compact(emptied: Set<Int>, occupied: Set<Int>) async {
-        // Workspaces with a fixed number stay where their script says they are.
+        // Workspaces with a fixed number stay where their script says they are, and
+        // those assigned to a monitor stay on it.
+        let (found, path) = await Shell.aerospace(["config", "--config-path"])
+        let config = found == 0 ? (try? String(contentsOfFile: path.trimmed, encoding: .utf8)) ?? "" : ""
         let pinned = Set(store.workspaces.filter { !$0.isDynamicTarget }
             .compactMap { Int($0.aerospaceWorkspace.trimmed) })
+            .union(Compaction.monitorAssigned(config: config))
         let moves = Compaction.plan(emptied: emptied, occupied: occupied, pinned: pinned)
         // Nothing lives on an emptied number any more.
         for n in emptied { release(String(n)) }
