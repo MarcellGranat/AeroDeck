@@ -142,7 +142,8 @@ each of its terminals, tiled. They are attached with `herdr terminal attach`, so
 and nothing from other workspaces. Panes created later in herdr get a window at the next launch.
 Needs `jq`.
 
-AeroDeck's menu bar item lists the AeroSpace workspaces in use, with the focused one outlined (in
+AeroDeck's menu bar item lists the AeroSpace workspaces in use, each with the icon of the workspace
+open there and the focused one outlined (in
 place of its icon; turn off in **Settings → General**). Herdr-linked ones are coloured by agent
 status: red blocked, yellow working, cyan done, grey idle or unknown. This Mac is checked every
 4 seconds, remote machines every 30 or less often when they are slow. Don't remove AeroSpace's

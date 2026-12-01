@@ -127,11 +127,11 @@ extension AppModel {
                 let current = focused.trimmed
                 let numbers = Set(out.split(separator: "\n").map { String($0).trimmed } + [current])
                 for number in numbers.sorted(by: { $0.localizedStandardCompare($1) == .orderedAscending }) {
-                    let ws = store.workspaces.first {
-                        !$0.herdr.trimmed.isEmpty && opened.numbers(of: $0.id).contains(number)
-                    }
+                    let ws = store.workspaces.first { opened.numbers(of: $0.id).contains(number) }
+                    let linked = ws.map { !$0.herdr.trimmed.isEmpty } ?? false
                     next.append(WorkspaceMark(number: number, focused: number == current, name: ws?.name,
-                                              state: ws.map { agentStates[$0.id] ?? .unknown }))
+                                              state: linked ? ws.map { agentStates[$0.id] ?? .unknown } : nil,
+                                              icon: ws?.icon))
                 }
             }
         }
