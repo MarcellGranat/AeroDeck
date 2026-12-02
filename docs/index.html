@@ -69,6 +69,8 @@
   figcaption { margin-top:12px; text-align:center; color:var(--muted); font-size:.85rem; }
   figure { margin:0; }
 
+  .video { position:relative; aspect-ratio:16/9; border-radius:var(--radius); overflow:hidden; background:#14181c; box-shadow:0 30px 50px -28px rgba(20,24,28,.5); }
+  .video iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }
   .brandline { margin:18px 0 0; }
   h1 { font-size:clamp(2.1rem, 6vw, 3.5rem); }
   .demo-wrap { margin-bottom:48px; }
@@ -218,6 +220,11 @@
     <h1>Your Mac deserves better<br>than <span class="grad">window juggling</span>.</h1>
     <p class="lead">Stop dragging windows into place every morning. One shortcut opens the whole project, each piece where it belongs. A small native macOS app for <a href="https://github.com/nikitabobko/AeroSpace">AeroSpace</a>.</p>
   </header>
+
+  <figure class="demo-wrap">
+    <div class="video"><iframe src="https://www.youtube-nocookie.com/embed/uODsuREQ5f8" title="AeroDeck overview video" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+    <figcaption>The 80-second overview. <a href="https://youtu.be/uODsuREQ5f8">Watch it on YouTube</a>.</figcaption>
+  </figure>
 
   <figure class="demo-wrap">
     <div class="stage">
