@@ -9,6 +9,10 @@
   A small native macOS app for <a href="https://github.com/nikitabobko/AeroSpace">AeroSpace</a>.
 </p>
 
+<p align="center">
+  <a href="https://youtu.be/uODsuREQ5f8">Watch the 80-second overview</a>
+</p>
+
 ## What it does
 
 Each **workspace** is a short bash script: the terminals, Claude Code sessions, Obsidian
